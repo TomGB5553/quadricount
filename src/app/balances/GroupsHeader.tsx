@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 
@@ -24,17 +24,6 @@ export default function GroupsHeader({ title }: { title: string }) {
   const [value, setValue] = useState("");
   const [error, setError] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // close the menu when tapping anywhere else
-  useEffect(() => {
-    if (!menuOpen) return;
-    const close = (e: PointerEvent) => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [menuOpen]);
 
   function go(text: string) {
     const path = toPath(text);
@@ -48,13 +37,13 @@ export default function GroupsHeader({ title }: { title: string }) {
   const header = (
     <div className="flex items-center justify-between gap-3">
       <h2 className="text-lg font-extrabold tracking-tight">{title}</h2>
-      <div ref={menuRef} className="relative">
+      <div className="relative">
         <button
           type="button"
           aria-label={t("groups.addMenu")}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((o) => !o)}
-          className={`flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-ink shadow-md shadow-primary/25 transition-all hover:bg-primary-hover active:scale-95 ${
+          className={`relative z-20 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-ink shadow-md shadow-primary/25 transition-all hover:bg-primary-hover active:scale-95 ${
             menuOpen ? "rotate-45" : ""
           }`}
         >
@@ -71,9 +60,20 @@ export default function GroupsHeader({ title }: { title: string }) {
           </svg>
         </button>
         {menuOpen && (
+          // Invisible full-screen backdrop: a tap outside the menu closes it
+          // and is swallowed here, instead of "clicking through" to the group
+          // card underneath (which used to open an old group).
+          <div
+            aria-hidden
+            className="fixed inset-0 z-10"
+            onClick={() => setMenuOpen(false)}
+          />
+        )}
+        {menuOpen && (
           <div className="absolute right-0 top-full z-20 mt-2 flex w-56 flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-lg">
             <Link
               href="/groups/new"
+              onClick={() => setMenuOpen(false)}
               className="px-4 py-3.5 text-base font-semibold hover:bg-surface-2"
             >
               {t("groups.createGroup")}
