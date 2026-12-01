@@ -4,8 +4,10 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import NewExpenseForm from "./NewExpenseForm";
 import SettleForm from "../../settle/new/SettleForm";
+import GiftForm from "./GiftForm";
 
 type Member = { id: string; display_name: string };
+type Mode = "expense" | "payment" | "gift";
 import type { Payout } from "@/lib/payout";
 
 // One entry point for "add an expense" and "record a payment", chosen with a
@@ -32,16 +34,16 @@ export default function AddEntry({
   categories?: string[] | null;
   noAlcoholIds?: string[];
   payoutByMember: Record<string, Payout>;
-  initialMode?: "expense" | "payment";
+  initialMode?: Mode;
   prefill?: { from?: string; to?: string; amount?: string };
 }) {
   const t = useT();
-  const [mode, setMode] = useState<"expense" | "payment">(initialMode);
+  const [mode, setMode] = useState<Mode>(initialMode);
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex gap-1 rounded-xl bg-surface-2 p-1">
-        {(["expense", "payment"] as const).map((m) => (
+        {(["expense", "payment", "gift"] as const).map((m) => (
           <button
             key={m}
             type="button"
@@ -52,12 +54,22 @@ export default function AddEntry({
                 : "text-muted hover:text-ink"
             }`}
           >
-            {m === "expense" ? t("add.tabExpense") : t("add.tabPayment")}
+            {m === "expense"
+              ? t("add.tabExpense")
+              : m === "payment"
+                ? t("add.tabPayment")
+                : t("add.tabGift")}
           </button>
         ))}
       </div>
 
-      {mode === "expense" ? (
+      {mode === "gift" ? (
+        <GiftForm
+          groupId={groupId}
+          members={activeMembers}
+          myMemberId={defaultPayer}
+        />
+      ) : mode === "expense" ? (
         <NewExpenseForm
           groupId={groupId}
           currency={currency}

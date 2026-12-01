@@ -93,7 +93,9 @@ export default async function AddEntryPage({
           .filter((m) => m.status === "active" && m.no_alcohol)
           .map((m) => m.id)}
         payoutByMember={payoutByMember}
-        initialMode={sp.mode === "payment" ? "payment" : "expense"}
+        initialMode={
+          sp.mode === "payment" || sp.mode === "gift" ? sp.mode : "expense"
+        }
         prefill={{ from: sp.from, to: sp.to, amount: sp.amount }}
       />
     </main>

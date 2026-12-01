@@ -52,6 +52,25 @@ export async function createGroup(formData: FormData) {
   redirect(`/groups/${groupId}`);
 }
 
+// "Gift" tab: copy this group's members minus the recipients into a new
+// group, then go straight to adding the gift expense there.
+export async function createSubgroup(
+  parentId: string,
+  excludedMemberIds: string[],
+  name: string,
+) {
+  await requireUser();
+  const supabase = await createClient();
+  const { data: groupId, error } = await supabase.rpc("create_subgroup", {
+    p_parent_id: parentId,
+    p_name: name.trim().slice(0, 100) || "🎁",
+    p_excluded_member_ids: excludedMemberIds,
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/balances");
+  redirect(`/groups/${groupId}/expenses/new`);
+}
+
 // Turn categories on later (from the Expenses tab's category filter).
 export async function enableGroupCategories(groupId: string, groupType: string) {
   await requireUser();
