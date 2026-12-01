@@ -676,3 +676,17 @@ export async function getGroupInviteToken(
   if (error) return { error: error.message };
   return { token: data as string };
 }
+
+// "Not now" on the archive suggestion: snooze it (30 days, then every 90).
+export async function dismissArchivePrompt(formData: FormData) {
+  await requireUser();
+  const groupId = String(formData.get("groupId") ?? "");
+  if (!groupId) return;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("dismiss_archive_prompt", {
+    p_group_id: groupId,
+    p_reset: formData.get("reset") === "1",
+  });
+  if (error) throw new Error(error.message);
+  revalidatePath("/balances");
+}

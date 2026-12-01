@@ -9,6 +9,8 @@ import { formatMoney } from "@/lib/money";
 import { getT } from "@/lib/i18n/server";
 import { serverToday } from "@/lib/amount";
 import Avatar from "@/components/Avatar";
+import { dismissArchivePrompt } from "@/app/groups/actions";
+import { daysSince, dismissalResets, lastActivity, shouldSuggestArchive } from "@/lib/inactivity";
 
 // "Overall" balance across every group the user belongs to, converted to their
 // preferred currency. Members are matched across groups by account (user_id),
@@ -27,25 +29,27 @@ export default async function BalancesPage() {
 
   const { data: groups } = await supabase
     .from("groups")
-    .select("id, name, default_currency, archived_at")
+    .select(
+      "id, name, default_currency, archived_at, created_at, archive_prompt_dismissed_at, archive_prompt_dismissals",
+    )
     .order("name", { ascending: true });
 
   const archivedGroups = (groups ?? []).filter((g) => g.archived_at);
 
   const { data: members } = await supabase
     .from("group_members")
-    .select("id, group_id, user_id, display_name");
+    .select("id, group_id, user_id, display_name, role, status");
 
   const { data: expenses } = await supabase
     .from("expenses")
     .select(
-      "group_id, currency, fx_rate_to_group_currency, expense_payers(member_id, amount), expense_allocations(member_id, amount)",
+      "group_id, created_at, currency, fx_rate_to_group_currency, expense_payers(member_id, amount), expense_allocations(member_id, amount)",
     );
 
   const { data: settlements } = await supabase
     .from("settlements")
     .select(
-      "group_id, currency, fx_rate_to_group_currency, from_member, to_member, amount",
+      "group_id, created_at, currency, fx_rate_to_group_currency, from_member, to_member, amount",
     );
 
   const today = serverToday();
@@ -66,6 +70,9 @@ export default async function BalancesPage() {
     currency: string;
     myNet: number; // group currency
     myNetPc: number; // preferred currency
+    suggestArchive: boolean; // dead group, owner only
+    inactiveDays: number;
+    resetDismissals: boolean;
   };
   const perGroup: GroupRow[] = [];
   let overall = 0;
@@ -95,12 +102,26 @@ export default async function BalancesPage() {
 
     const myNet = net.get(myMember.id) ?? 0;
     const myNetPc = await toPreferred(myNet, g.default_currency);
+    const last = lastActivity(g.created_at, [
+      ...gExp.map((e) => e.created_at),
+      ...gSet.map((s) => s.created_at),
+    ]);
+    const isOwner = myMember.role === "owner" && myMember.status === "active";
     perGroup.push({
       id: g.id,
       name: g.name,
       currency: g.default_currency,
       myNet,
       myNetPc,
+      suggestArchive:
+        isOwner &&
+        shouldSuggestArchive({
+          lastActivity: last,
+          dismissedAt: g.archive_prompt_dismissed_at,
+          dismissals: g.archive_prompt_dismissals,
+        }),
+      inactiveDays: daysSince(last),
+      resetDismissals: dismissalResets(last, g.archive_prompt_dismissed_at),
     });
     overall += myNetPc;
     if (g.default_currency !== pc) converted = true;
@@ -267,6 +288,28 @@ export default async function BalancesPage() {
                     </svg>
                   </span>
                 </Link>
+                {r.suggestArchive && (
+                  <div className="mx-2 flex items-center justify-between gap-2 rounded-b-lg bg-surface-2 px-3 py-2 text-xs ring-1 ring-line/60">
+                    <span className="min-w-0 text-muted">
+                      🗄️ {t("groups.inactive", { days: String(r.inactiveDays) })}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      <form action={dismissArchivePrompt}>
+                        <input type="hidden" name="groupId" value={r.id} />
+                        <input type="hidden" name="reset" value={r.resetDismissals ? "1" : "0"} />
+                        <button className="rounded-md px-2 py-1 font-semibold text-muted hover:text-ink">
+                          {t("groups.notNow")}
+                        </button>
+                      </form>
+                      <Link
+                        href={`/groups/${r.id}/archive`}
+                        className="rounded-md bg-primary/10 px-2.5 py-1 font-bold text-primary ring-1 ring-primary/25 hover:bg-primary/15"
+                      >
+                        {t("groups.archiveAction")}
+                      </Link>
+                    </span>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
