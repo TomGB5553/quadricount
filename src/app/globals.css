@@ -144,3 +144,32 @@ summary {
 @media (prefers-reduced-motion: reduce) {
   .ob-next, .ob-prev, .ob-pop, .ob-rise, .ob-float { animation: none; }
 }
+
+/* Mascot loading screen. Fades in after a short delay so quick loads
+   don't flash Jean-Claude; he gently bobs and the dots blink in turn. */
+.mascot-loader {
+  animation: mascot-in 250ms ease-out 150ms both;
+}
+.mascot-bob {
+  animation: mascot-bob 1.6s ease-in-out infinite;
+}
+.mascot-dots span {
+  animation: mascot-dot 1.2s infinite;
+}
+.mascot-dots span:nth-child(2) { animation-delay: 0.2s; }
+.mascot-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes mascot-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mascot-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-6px) rotate(-2deg); }
+}
+@keyframes mascot-dot {
+  0%, 60%, 100% { opacity: 0.2; }
+  30% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-loader, .mascot-bob, .mascot-dots span { animation: none; }
+}

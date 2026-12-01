@@ -4,6 +4,8 @@ import "./globals.css";
 import Header from "@/components/Header";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLocale } from "@/lib/i18n/server";
+import { preload } from "react-dom";
+import { MASCOT_POSES } from "@/lib/mascot";
 
 const appFont = Nunito({
   variable: "--font-app",
@@ -17,6 +19,8 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
+  // fetch the loading-screen mascot early so it shows instantly later
+  for (const src of MASCOT_POSES) preload(src, { as: "image", fetchPriority: "low" });
   return (
     <html lang={locale} className={`${appFont.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-bg text-ink">
