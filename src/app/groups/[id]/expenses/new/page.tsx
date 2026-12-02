@@ -71,14 +71,26 @@ export default async function AddEntryPage({
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 p-6">
-      <div>
+      <div className="-mb-2 flex items-center justify-between gap-3">
+        <span className="min-w-0 truncate text-sm text-muted">{group.name}</span>
         <Link
           href={`/groups/${id}`}
-          className="text-sm text-muted transition-colors hover:underline active:text-ink"
+          aria-label={t("common.cancel")}
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink"
         >
-          ← {group.name}
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.25"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
         </Link>
-        <h1 className="mt-1 text-2xl font-bold">{t("add.title")}</h1>
       </div>
 
       <AddEntry

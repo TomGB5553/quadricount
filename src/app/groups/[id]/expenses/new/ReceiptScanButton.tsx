@@ -122,7 +122,7 @@ export default function ReceiptScanButton({
             type="button"
             onClick={() => setMenuOpen((o) => !o)}
             aria-expanded={menuOpen}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm font-semibold hover:bg-surface"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-primary/40 bg-surface-2 px-3 py-2.5 text-sm font-semibold hover:bg-surface"
           >
             <CameraIcon />
             {t("receipt.scan")}

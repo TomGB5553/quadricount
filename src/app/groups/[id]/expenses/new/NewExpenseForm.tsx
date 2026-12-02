@@ -998,13 +998,14 @@ export default function NewExpenseForm({
       </fieldset>
       )}
 
+      {isEdit ? (
       <div className="flex gap-3">
         <SubmitButton
           className="flex-1 rounded-xl bg-primary px-4 py-2.5 font-semibold text-primary-ink hover:bg-primary-hover disabled:opacity-50"
           disabled={!canSubmit}
-          pendingText={isEdit ? t("common.saving") : t("common.adding")}
+          pendingText={t("common.saving")}
         >
-          {isEdit ? t("common.saveChanges") : t("expForm.addExpense")}
+          {t("common.saveChanges")}
         </SubmitButton>
         <Link
           href={
@@ -1017,6 +1018,20 @@ export default function NewExpenseForm({
           {t("common.cancel")}
         </Link>
       </div>
+      ) : (
+        <>
+          {/* spacer so the last card can scroll above the floating button */}
+          <div className="h-20" />
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-bg via-bg/85 to-transparent" />
+          <SubmitButton
+            className="fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full bg-primary px-8 py-3.5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg hover:bg-primary-hover disabled:opacity-50"
+            disabled={!canSubmit}
+            pendingText={t("common.adding")}
+          >
+            {t("expForm.addExpense")}
+          </SubmitButton>
+        </>
+      )}
     </form>
   );
 }
