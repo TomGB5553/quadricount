@@ -30,7 +30,7 @@ export default async function BalancesPage() {
   const { data: groups } = await supabase
     .from("groups")
     .select(
-      "id, name, default_currency, archived_at, created_at, archive_prompt_dismissed_at, archive_prompt_dismissals",
+      "id, name, default_currency, archived_at, created_at, archive_prompt_dismissed_at, archive_prompt_dismissals, parent_group_id",
     )
     .order("name", { ascending: true });
 
@@ -66,6 +66,7 @@ export default async function BalancesPage() {
 
   type GroupRow = {
     id: string;
+    parentId: string | null;
     name: string;
     currency: string;
     myNet: number; // group currency
@@ -109,6 +110,7 @@ export default async function BalancesPage() {
     const isOwner = myMember.role === "owner" && myMember.status === "active";
     perGroup.push({
       id: g.id,
+      parentId: g.parent_group_id as string | null,
       name: g.name,
       currency: g.default_currency,
       myNet,
@@ -290,11 +292,16 @@ export default async function BalancesPage() {
           </div>
         ) : (
           <ul className="flex flex-col gap-2.5">
-            {perGroup.map((r) => (
-              <li key={r.id}>
+            {nestSubgroups(perGroup).map(({ row: r, nested }) => (
+              <li key={r.id} className={nested ? "-mt-1 ml-6 flex items-center gap-1.5" : undefined}>
+                {nested && (
+                  <span aria-hidden className="shrink-0 text-muted">
+                    ↳
+                  </span>
+                )}
                 <Link
                   href={`/groups/${r.id}`}
-                  className={`group flex items-center justify-between gap-3 rounded-xl border-l-4 bg-surface px-4 py-3.5 shadow-sm ring-1 ring-line/60 transition-colors hover:bg-surface-2 active:bg-surface-2 ${
+                  className={`group flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl border-l-4 bg-surface px-4 shadow-sm ${nested ? "py-2.5 text-sm" : "py-3.5"} ring-1 ring-line/60 transition-colors hover:bg-surface-2 active:bg-surface-2 ${
                     r.myNet > 0
                       ? "border-l-pos"
                       : r.myNet < 0
@@ -437,4 +444,22 @@ export default async function BalancesPage() {
       )}
     </main>
   );
+}
+
+// Put each sub-group (e.g. a gift group) right under its parent. A sub-group
+// whose parent you're not in (or that's archived) just shows as a normal row.
+function nestSubgroups<T extends { id: string; parentId: string | null }>(
+  rows: T[],
+): { row: T; nested: boolean }[] {
+  const ids = new Set(rows.map((r) => r.id));
+  const isChild = (r: T) => !!r.parentId && ids.has(r.parentId);
+  const out: { row: T; nested: boolean }[] = [];
+  for (const r of rows) {
+    if (isChild(r)) continue;
+    out.push({ row: r, nested: false });
+    for (const c of rows) {
+      if (c.parentId === r.id) out.push({ row: c, nested: true });
+    }
+  }
+  return out;
 }
