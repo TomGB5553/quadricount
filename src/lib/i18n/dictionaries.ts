@@ -526,8 +526,9 @@ const en = {
   "payout.openRevolut": "Open",
 
   // receipt
-  "receipt.scan": "📷 Scan a receipt",
-  "receipt.gallery": "🖼️ From gallery",
+  "receipt.scan": "Scan a receipt",
+  "receipt.camera": "Take a picture",
+  "receipt.gallery": "Choose from gallery",
   "receipt.editPrice": "Item price",
   "receipt.addItem": "+ Add a missing item",
   "receipt.itemName": "Item name",
@@ -1069,8 +1070,9 @@ const fr: Record<keyof typeof en, string> = {
   "payout.wero": "Wero",
   "payout.openRevolut": "Ouvrir",
 
-  "receipt.scan": "📷 Scanner un ticket",
-  "receipt.gallery": "🖼️ Depuis la galerie",
+  "receipt.scan": "Scanner un ticket",
+  "receipt.camera": "Prendre une photo",
+  "receipt.gallery": "Choisir dans la galerie",
   "receipt.editPrice": "Prix de l’article",
   "receipt.addItem": "+ Ajouter un article manquant",
   "receipt.itemName": "Nom de l’article",

@@ -593,16 +593,67 @@ export default function NewExpenseForm({
           </label>
         </div>
 
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          {t("expForm.date")}
-          <input
-            type="date"
-            name="spentAt"
-            value={spentAt}
-            onChange={(e) => setSpentAt(e.target.value)}
-            className={field}
-          />
-        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
+            {t("expForm.paidBy")}
+            <select
+              value={payMode === "single" ? singlePayer : "__multi__"}
+              onChange={(e) => {
+                if (e.target.value === "__multi__") {
+                  setPayMode("split");
+                } else {
+                  setPayMode("single");
+                  setSinglePayer(e.target.value);
+                }
+              }}
+              className={field}
+            >
+              {members.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.display_name}
+                </option>
+              ))}
+              <option value="__multi__">{t("expForm.multiplePaid")}</option>
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
+            {t("expForm.date")}
+            <input
+              type="date"
+              name="spentAt"
+              value={spentAt}
+              onChange={(e) => setSpentAt(e.target.value)}
+              className={field}
+            />
+          </label>
+        </div>
+
+        {payMode === "split" && (
+          <div className="flex flex-col gap-2">
+            {members.map((m) => (
+              <div key={m.id} className="flex items-center gap-2 text-sm">
+                <span className="flex-1">{m.display_name}</span>
+                <input
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  value={payerAmounts[m.id] ?? ""}
+                  onChange={(e) =>
+                    setPayerAmounts((p) => ({ ...p, [m.id]: e.target.value }))
+                  }
+                  className="w-24 rounded-lg border border-line bg-surface px-2 py-1.5 text-right"
+                />
+              </div>
+            ))}
+            <p
+              className={`text-xs ${payersBalanced ? "text-muted" : "text-neg"}`}
+            >
+              {t("expForm.paidOf", {
+                paid: (paidMinor / 100).toFixed(2),
+                total: (totalMinor / 100).toFixed(2),
+              })}
+            </p>
+          </div>
+        )}
       </div>
 
       {receiptItems && (
@@ -766,65 +817,6 @@ export default function NewExpenseForm({
           </div>
         </fieldset>
       )}
-
-      {/* ---- paid by ---- */}
-      <fieldset className={card}>
-        <div className="flex items-center justify-between">
-          <legend className="text-sm font-semibold">
-            {t("expForm.paidBy")}
-          </legend>
-          <button
-            type="button"
-            onClick={() =>
-              setPayMode((m) => (m === "single" ? "split" : "single"))
-            }
-            className="text-xs font-medium text-primary hover:underline"
-          >
-            {payMode === "single"
-              ? t("expForm.multiplePaid")
-              : t("expForm.onePaid")}
-          </button>
-        </div>
-
-        {payMode === "single" ? (
-          <select
-            value={singlePayer}
-            onChange={(e) => setSinglePayer(e.target.value)}
-            className={field}
-          >
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.display_name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {members.map((m) => (
-              <div key={m.id} className="flex items-center gap-2 text-sm">
-                <span className="flex-1">{m.display_name}</span>
-                <input
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  value={payerAmounts[m.id] ?? ""}
-                  onChange={(e) =>
-                    setPayerAmounts((p) => ({ ...p, [m.id]: e.target.value }))
-                  }
-                  className="w-24 rounded-lg border border-line bg-surface px-2 py-1.5 text-right"
-                />
-              </div>
-            ))}
-            <p
-              className={`text-xs ${payersBalanced ? "text-muted" : "text-neg"}`}
-            >
-              {t("expForm.paidOf", {
-                paid: (paidMinor / 100).toFixed(2),
-                total: (totalMinor / 100).toFixed(2),
-              })}
-            </p>
-          </div>
-        )}
-      </fieldset>
 
       {/* ---- split (hidden while a scanned receipt drives the split) ---- */}
       {!receiptActive && (

@@ -32,6 +32,25 @@ async function downscale(file: File): Promise<Blob> {
   );
 }
 
+function CameraIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+      <circle cx="12" cy="13" r="3" />
+    </svg>
+  );
+}
+
 export default function ReceiptScanButton({
   currency,
   onResult,
@@ -44,6 +63,7 @@ export default function ReceiptScanButton({
   const galleryRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -97,27 +117,52 @@ export default function ReceiptScanButton({
           {t("receipt.reading")}
         </div>
       ) : (
-        <div className="flex gap-2">
+        <div className="relative">
           <button
             type="button"
-            onClick={() => cameraRef.current?.click()}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm font-semibold hover:bg-surface disabled:opacity-50"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm font-semibold hover:bg-surface"
           >
+            <CameraIcon />
             {t("receipt.scan")}
             <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
               {t("receipt.beta")}
             </span>
           </button>
-          <button
-            type="button"
-            onClick={() => galleryRef.current?.click()}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm font-semibold hover:bg-surface disabled:opacity-50"
-          >
-            {t("receipt.gallery")}
-          </button>
+          {menuOpen && (
+            <>
+              {/* invisible backdrop: tapping outside closes the menu */}
+              <div
+                className="fixed inset-0 z-10"
+                onClick={() => setMenuOpen(false)}
+              />
+              <div className="absolute inset-x-0 top-full z-20 mt-1 flex flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    cameraRef.current?.click();
+                  }}
+                  className="px-3 py-2.5 text-left text-sm font-medium hover:bg-surface-2"
+                >
+                  {t("receipt.camera")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    galleryRef.current?.click();
+                  }}
+                  className="border-t border-line px-3 py-2.5 text-left text-sm font-medium hover:bg-surface-2"
+                >
+                  {t("receipt.gallery")}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
-      <p className="text-xs text-muted">{t("receipt.betaHint")}</p>
       {error && <p className="text-sm text-neg">{error}</p>}
     </div>
   );
