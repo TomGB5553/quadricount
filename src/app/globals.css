@@ -409,3 +409,28 @@ html.xmas .home-btn:hover { background: #f2dcc5; }
 @media (prefers-reduced-motion: reduce) {
   .swipe-cue-track, .swipe-cue-finger, .tab-in-next, .tab-in-prev { animation: none; }
 }
+
+/* Flip card (balance card ⇄ Christmas train) */
+.flip { perspective: 1000px; }
+.flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.flip-inner.is-flipped { transform: rotateY(180deg); }
+.flip-face {
+  grid-area: 1 / 1;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  /* Safari (iPhone) can ignore backface-visibility when a face holds animated
+     or filtered elements, so also hide the face that's turned away, switching
+     halfway through the 0.6 s flip, when the card is edge-on. */
+  transition: visibility 0s linear 0.3s;
+}
+.flip-back { transform: rotateY(180deg); }
+.flip-inner:not(.is-flipped) .flip-back,
+.flip-inner.is-flipped .flip-face:not(.flip-back) { visibility: hidden; }
+.train-card { background: linear-gradient(#eaf2fb, #f8fbfe); }
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner, .flip-face { transition: none; }
+}
