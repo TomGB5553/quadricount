@@ -266,17 +266,9 @@ html.xmas .xmas-snowtop::before {
   z-index: 1;
 }
 
-/* Balance card: snowy top + subtle candy-stripe/holly pattern */
-.xmas-balance-pos {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg opacity='.22'%3E%3Cpath d='M12 10l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z' fill='%231e7a51'/%3E%3Ccircle cx='36' cy='34' r='2.2' fill='%23c0392f'/%3E%3Ccircle cx='39' cy='37' r='2.2' fill='%23c0392f'/%3E%3C/g%3E%3C/svg%3E"),
-    var(--pos-bg);
-}
-.xmas-balance-neg {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cg opacity='.22'%3E%3Cpath d='M12 10l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z' fill='%23c0392f'/%3E%3Ccircle cx='36' cy='34' r='2.2' fill='%231e7a51'/%3E%3Ccircle cx='39' cy='37' r='2.2' fill='%231e7a51'/%3E%3C/g%3E%3C/svg%3E"),
-    var(--neg-bg);
-}
+/* Balance card: plain tinted background */
+.xmas-balance-pos { background: var(--pos-bg); }
+.xmas-balance-neg { background: var(--neg-bg); }
 
 /* The hanging Christmas bauble that holds the amount */
 .bauble-string {
@@ -324,11 +316,11 @@ html.xmas .xmas-snowtop::before {
 .bauble::after {
   content: "";
   position: absolute;
-  inset: 74% 12% auto;
-  height: 4px;
+  inset: 74% 10% auto;
+  height: 3px;
   border-radius: 999px;
-  background: repeating-linear-gradient(90deg, #f1d27a 0 6px, transparent 6px 10px);
-  opacity: 0.8;
+  background: #f1d27a;
+  opacity: 0.85;
 }
 .bauble-pos { background: radial-gradient(circle at 35% 30%, #45b07f, #1e7a51 60%, #135438); }
 .bauble-neg { background: radial-gradient(circle at 35% 30%, #e8655b, #c0392f 60%, #86231c); }
@@ -340,15 +332,13 @@ html.xmas .xmas-snowtop::before {
   .bauble { animation: none; }
 }
 
-/* Gingerbread home button: cookie-brown with an icing border */
+/* Gingerbread home button: just a warm cookie tint, no extra decoration */
 html.xmas .home-btn {
-  background: linear-gradient(#c98448, #a8642f);
-  color: #fff;
-  border: 2px dashed #fff;
-  box-shadow: 0 0 0 2px #a8642f, 0 2px 4px rgb(90 45 15 / 0.35);
-  text-shadow: 0 1px 0 rgb(90 45 15 / 0.5);
+  background: #f7e7d6;
+  border-color: #e6c7a6;
+  color: #7a4520;
 }
-html.xmas .home-btn:hover { background: linear-gradient(#d48f52, #b06d36); }
+html.xmas .home-btn:hover { background: #f2dcc5; }
 
 /* Snowy ground along the bottom of the balance card: a soft, shaded drift
    with a few sparkles that Jean Claude stands in. */
