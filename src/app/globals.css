@@ -210,14 +210,22 @@ html.xmas .xmas-only { display: block !important; }
 html.xmas .xmas-balance.xmas-only { display: flex !important; }
 html.xmas .no-xmas { display: none !important; }
 
-/* Festive background: faint snowflakes + warm red/green glow at the edges */
+/* Festive background: wide, very faint candy-cane diagonals (red, then a
+   thinner green line) with a warm glow in two corners. Low contrast on purpose
+   so it sets the mood without pulling the eye. */
 html.xmas body {
   background-color: var(--bg);
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%23b8c9de' stroke-width='1.2' stroke-linecap='round' opacity='.55'%3E%3Cpath d='M20 12v16M12 20h16M14.5 14.5l11 11M25.5 14.5l-11 11'/%3E%3Cpath d='M86 70v10M81 75h10M82.5 71.5l7 7M89.5 71.5l-7 7'/%3E%3C/g%3E%3Ccircle cx='60' cy='38' r='1.6' fill='%23c9a54b' opacity='.5'/%3E%3Ccircle cx='30' cy='95' r='1.3' fill='%23c9a54b' opacity='.45'/%3E%3Ccircle cx='105' cy='20' r='1.2' fill='%23b8c9de' opacity='.7'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse 60% 40% at 0% 0%, rgb(198 47 59 / 0.10), transparent 70%),
-    radial-gradient(ellipse 60% 40% at 100% 100%, rgb(30 122 81 / 0.10), transparent 70%);
-  background-attachment: scroll, fixed, fixed;
+    repeating-linear-gradient(
+      135deg,
+      rgb(198 47 59 / 0.05) 0 28px,
+      transparent 28px 46px,
+      rgb(30 122 81 / 0.04) 46px 54px,
+      transparent 54px 110px
+    ),
+    radial-gradient(ellipse 70% 45% at 0% 0%, rgb(198 47 59 / 0.08), transparent 70%),
+    radial-gradient(ellipse 70% 45% at 100% 100%, rgb(30 122 81 / 0.08), transparent 70%);
+  background-attachment: fixed, fixed, fixed;
 }
 
 /* A soft pile of snow resting on top of a button or card */
