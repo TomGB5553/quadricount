@@ -38,7 +38,7 @@ export default async function GroupPage({
     await Promise.all([
       supabase
         .from("groups")
-        .select("id, name, description, default_currency, group_type, categories, archived_at")
+        .select("id, name, description, default_currency, group_type, categories, archived_at, parent_group_id")
         .eq("id", id)
         .maybeSingle(),
       supabase
@@ -509,7 +509,7 @@ export default async function GroupPage({
         ]}
         panels={[
           <div key="expenses" className="flex flex-col gap-3">
-            {isEmptyGroup && (
+            {isEmptyGroup && !group.parent_group_id && (
               <Link
                 href={`/groups/${group.id}/opening-balances`}
                 className="flex flex-col gap-0.5 rounded-xl border border-dashed border-line bg-surface-2 px-3.5 py-3 text-sm hover:bg-surface"
