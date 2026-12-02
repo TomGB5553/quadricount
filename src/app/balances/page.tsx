@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import GroupsHeader from "./GroupsHeader";
+import ChristmasTrain from "@/components/ChristmasTrain";
+import XmasFlip from "@/components/XmasFlip";
 import { requireUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { computeGroupBalances, settleUp } from "@/lib/balances";
@@ -208,8 +210,9 @@ export default async function BalancesPage() {
         // Holiday version (shown only when <html> has the "xmas" class):
         // Santa Jean Claude standing in the snow, the amount in a bauble hanging
         // from the top edge of the card.
+        <XmasFlip back={<ChristmasTrain />}>
         <section
-          className={`xmas-only xmas-balance relative overflow-hidden rounded-2xl shadow-sm ring-1 ${
+          className={`xmas-balance relative h-full overflow-hidden rounded-2xl shadow-sm ring-1 ${
             overall > 0 ? "xmas-balance-pos ring-pos/30" : "xmas-balance-neg ring-neg/30"
           }`}
         >
@@ -241,6 +244,7 @@ export default async function BalancesPage() {
           </div>
           <div className="snow-ground" aria-hidden />
         </section>
+        </XmasFlip>
       )}
 
       {perGroup.length > 0 && !allSettled && (

@@ -207,7 +207,6 @@ summary {
 /* Everything below only applies when Snowfall.tsx puts "xmas" on <html>. */
 .xmas-only { display: none !important; }
 html.xmas .xmas-only { display: block !important; }
-html.xmas .xmas-balance.xmas-only { display: flex !important; }
 html.xmas .no-xmas { display: none !important; }
 
 /* Festive background: wide, very faint candy-cane diagonals (red, then a
@@ -352,4 +351,79 @@ html.xmas .home-btn:hover { background: #f2dcc5; }
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30' width='120' height='30' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.45' stop-color='%23f4f8fc'/%3E%3Cstop offset='1' stop-color='%23dce7f3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 30V14C8 6 18 7 26 12C34 4 48 3 58 11C66 6 76 6 84 12C92 5 106 5 114 11C117 12 119 13 120 14V30Z' fill='url%28%23g%29' stroke='%23b5c8df' stroke-width='.8'/%3E%3Cg fill='%23fff'%3E%3Cellipse cx='16' cy='10.5' rx='6' ry='1.5'/%3E%3Cellipse cx='46' cy='7.5' rx='7' ry='1.6'/%3E%3Cellipse cx='77' cy='9' rx='5' ry='1.4'/%3E%3Cellipse cx='104' cy='8.5' rx='6' ry='1.5'/%3E%3C/g%3E%3Cg fill='%239db6d6'%3E%3Ccircle cx='10' cy='19' r='.7'/%3E%3Ccircle cx='31' cy='22' r='.6'/%3E%3Ccircle cx='52' cy='17' r='.7'/%3E%3Ccircle cx='69' cy='23' r='.6'/%3E%3Ccircle cx='90' cy='18' r='.7'/%3E%3Ccircle cx='111' cy='22' r='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
   filter: drop-shadow(0 -1px 2px rgb(60 85 120 / 0.25));
   pointer-events: none;
+}
+
+/* Christmas train easter egg (bottom of the home page) */
+.train-climb {
+  animation: train-climb 7s infinite;
+}
+@keyframes train-climb {
+  0% { transform: translate(0, 0); animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1); }
+  45% { transform: translate(var(--tx), var(--ty)); }
+  /* hesitates at today's mark... */
+  52% { transform: translate(calc(var(--tx) * 1.02), calc(var(--ty) * 1.02)); }
+  58% { transform: translate(var(--tx), var(--ty)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  /* ...and rolls back down */
+  85% { transform: translate(0, 0); }
+  90% { transform: translate(-3px, 1px); }
+  100% { transform: translate(0, 0); }
+}
+.train-wobble { animation: train-wobble 0.35s ease-in-out infinite alternate; }
+@keyframes train-wobble {
+  from { transform: translateY(0); }
+  to { transform: translateY(-0.6px); }
+}
+.train-puff { animation: train-puff 1.4s ease-out infinite; opacity: 0; }
+.train-puff-2 { animation-delay: 0.7s; }
+@keyframes train-puff {
+  0% { opacity: 0.9; transform: translate(0, 0) scale(0.6); }
+  100% { opacity: 0; transform: translate(-8px, -10px) scale(1.6); }
+}
+.train-puff, .train-wobble, .train-star-shine { transform-box: fill-box; transform-origin: center; }
+.train-star-shine { animation: train-star 1.2s ease-in-out infinite alternate; }
+@keyframes train-star {
+  from { transform: scale(1); filter: drop-shadow(0 0 0 #f5c542); }
+  to { transform: scale(1.25); filter: drop-shadow(0 0 3px #f5c542); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .train-climb { animation: none; transform: translate(var(--tx), var(--ty)); }
+  .train-wobble, .train-puff, .train-star-shine { animation: none; }
+}
+
+/* Swipe-between-tabs cue (GroupTabs): panel peeks left, hand slides. */
+@keyframes swipe-peek {
+  0%, 100% { transform: none; }
+  30%, 55% { transform: translateX(-28px); }
+}
+@keyframes swipe-hand {
+  0% { transform: translateX(10px); opacity: 0; }
+  20% { opacity: 1; }
+  70% { transform: translateX(-10px); opacity: 1; }
+  100% { transform: translateX(-10px); opacity: 0; }
+}
+.swipe-peek { animation: swipe-peek 1.1s cubic-bezier(0.4, 0, 0.2, 1) 0.7s 2 both; }
+.swipe-hand { display: inline-block; animation: swipe-hand 1.4s ease-in-out infinite; }
+.tab-in-next { animation: ob-in-next 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tab-in-prev { animation: ob-in-prev 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .swipe-peek, .swipe-hand, .tab-in-next, .tab-in-prev { animation: none; }
+}
+
+/* Flip card (balance card ⇄ Christmas train) */
+.flip { perspective: 1000px; }
+.flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.flip-inner.is-flipped { transform: rotateY(180deg); }
+.flip-face {
+  grid-area: 1 / 1;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.flip-back { transform: rotateY(180deg); }
+.train-card { background: linear-gradient(#eaf2fb, #f8fbfe); }
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner { transition: none; }
 }

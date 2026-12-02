@@ -5,6 +5,10 @@ const en = {
   // holiday season
   "holiday.oweHint": "Settle up before Christmas 🎄",
   "holiday.owedHint": "An early present is on its way 🎁",
+  "train.aria": "Christmas countdown: a little train climbing to the tree",
+  "train.daysLeft": "The little train is climbing… {n} days to Christmas",
+  "train.tomorrow": "Almost at the top… Christmas is tomorrow!",
+  "train.arrived": "The little train made it! Merry Christmas 🎄",
   // common
   "common.save": "Save",
   "common.saveChanges": "Save changes",
@@ -569,6 +573,10 @@ const fr: Record<keyof typeof en, string> = {
   "holiday.owedHint": "Un petit cadeau en approche 🎁",
   "common.save": "Enregistrer",
   "common.saveChanges": "Enregistrer",
+  "train.aria": "Compte à rebours de Noël : un petit train qui grimpe jusqu'au sapin",
+  "train.daysLeft": "Le petit train grimpe… encore {n} jours avant Noël",
+  "train.tomorrow": "Presque en haut… c'est Noël demain !",
+  "train.arrived": "Le petit train est arrivé ! Joyeux Noël 🎄",
   "common.saving": "Enregistrement…",
   "common.loading": "Chargement…",
   "common.cancel": "Annuler",
