@@ -573,7 +573,7 @@ export default async function GroupPage({
             <Link
               href={`/groups/${group.id}/expenses/new`}
               aria-label={t("group.fabAdd")}
-              className="snow-cap fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary py-3.5 pl-4 pr-5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg transition-transform hover:bg-primary-hover active:scale-95"
+              className="snow-cap snow-cap-wide fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary py-3.5 pl-4 pr-5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg transition-transform hover:bg-primary-hover active:scale-95"
             >
               <span className="text-2xl font-light leading-none">+</span>
               {t("group.fabAddShort")}
