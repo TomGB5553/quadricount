@@ -8,9 +8,17 @@ import {
   type SettlementForBalance,
 } from "@/lib/balances";
 import { buildPayouts, type Payout } from "@/lib/payout";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
+import { deleteGroup } from "../../actions";
 import GiftFlow, { type GiftState } from "./GiftFlow";
 
-type Member = { id: string; display_name: string; user_id: string | null; status: string };
+type Member = {
+  id: string;
+  display_name: string;
+  user_id: string | null;
+  status: string;
+  role?: string;
+};
 
 // A gift group gets its own, much simpler screen: survey -> plan -> buy ->
 // refunds. No tabs, no categories, no opening balances.
@@ -19,11 +27,13 @@ export default async function GiftGroupView({
   members,
   expenses,
   settlements,
+  isOwner = false,
 }: {
   group: { id: string; name: string; default_currency: string };
   members: Member[];
   expenses: ExpenseForBalance[];
   settlements: SettlementForBalance[];
+  isOwner?: boolean;
 }) {
   const supabase = await createClient();
   const t = await getT();
@@ -80,6 +90,21 @@ export default async function GiftGroupView({
         transfers={transfers}
         payoutByMember={payoutByMember}
       />
+
+      {isOwner && (
+        <div className="mt-4 border-t border-line pt-5">
+          <form action={deleteGroup} className="flex flex-col gap-1">
+            <input type="hidden" name="groupId" value={group.id} />
+            <ConfirmSubmit
+              confirm={t("group.deleteConfirm")}
+              className="w-full rounded-2xl border border-neg py-3 text-sm font-bold text-neg hover:bg-surface-2 disabled:opacity-50"
+            >
+              {t("group.delete")}
+            </ConfirmSubmit>
+            <p className="text-xs text-muted">{t("group.deleteHint")}</p>
+          </form>
+        </div>
+      )}
     </main>
   );
 }

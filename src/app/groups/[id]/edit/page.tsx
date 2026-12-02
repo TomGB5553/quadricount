@@ -6,7 +6,8 @@ import { CURRENCIES } from "@/lib/currencies";
 import SubmitButton from "@/components/SubmitButton";
 import { getT } from "@/lib/i18n/server";
 import { computeGroupBalances, settleUp } from "@/lib/balances";
-import { unarchiveGroup, updateGroup } from "../../actions";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
+import { deleteGroup, unarchiveGroup, updateGroup } from "../../actions";
 
 export default async function EditGroupPage({
   params,
@@ -157,6 +158,17 @@ export default async function EditGroupPage({
             </p>
           </>
         )}
+
+        <form action={deleteGroup} className="flex flex-col gap-1">
+          <input type="hidden" name="groupId" value={group.id} />
+          <ConfirmSubmit
+            confirm={t("group.deleteConfirm")}
+            className="w-full rounded-2xl border border-neg py-3 text-sm font-bold text-neg hover:bg-surface-2 disabled:opacity-50"
+          >
+            {t("group.delete")}
+          </ConfirmSubmit>
+          <p className="text-xs text-muted">{t("group.deleteHint")}</p>
+        </form>
       </div>
     </main>
   );

@@ -75,6 +75,9 @@ export default async function GroupPage({
         members={members ?? []}
         expenses={expenses ?? []}
         settlements={settlements ?? []}
+        isOwner={members?.some(
+          (m) => m.user_id === user.id && m.role === "owner" && m.status === "active",
+        )}
       />
     );
   }

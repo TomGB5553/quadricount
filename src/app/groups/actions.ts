@@ -362,6 +362,19 @@ export async function archiveGroup(formData: FormData) {
   redirect("/balances");
 }
 
+export async function deleteGroup(formData: FormData) {
+  await requireUser();
+  const groupId = String(formData.get("groupId") ?? "");
+  if (!groupId) return;
+  const supabase = await createClient();
+  // owner-only RPC: clears expenses + settlements, then the group (members,
+  // invitations, transfers and gift data cascade)
+  const { error } = await supabase.rpc("delete_group", { p_group_id: groupId });
+  if (error) throw new Error(error.message);
+  revalidatePath("/", "layout");
+  redirect("/balances");
+}
+
 export async function unarchiveGroup(formData: FormData) {
   await requireUser();
   const groupId = String(formData.get("groupId") ?? "");
