@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
@@ -16,7 +16,11 @@ const appFont = Nunito({
 export const metadata: Metadata = {
   title: "Quadricount",
   description: "Split expenses with friends and groups",
+  appleWebApp: { capable: true, title: "Quadricount", statusBarStyle: "default" },
 };
+
+// viewport-fit=cover + safe-area padding (Header) keep the layout stable in the iPhone app
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();

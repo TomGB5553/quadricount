@@ -19,7 +19,7 @@ export default async function Header() {
     .maybeSingle();
 
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-bg/90 backdrop-blur">
+    <header className="sticky top-0 z-10 pt-[env(safe-area-inset-top)] border-b border-line bg-bg/90 backdrop-blur">
       <div className="mx-auto flex w-full max-w-lg items-center gap-3 px-4 py-2 text-[13px]">
         <nav className="flex items-center gap-1.5">
           <Link
