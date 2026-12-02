@@ -2,6 +2,9 @@
 // `useT()` (client) or `await getT()` (server). {placeholders} are filled by t().
 
 const en = {
+  // holiday season
+  "holiday.oweHint": "Settle up before Christmas 🎄",
+  "holiday.owedHint": "An early present is on its way 🎁",
   // common
   "common.save": "Save",
   "common.saveChanges": "Save changes",
@@ -560,6 +563,9 @@ const en = {
 } as const;
 
 const fr: Record<keyof typeof en, string> = {
+  // holiday season
+  "holiday.oweHint": "On règle ça avant Noël ? 🎄",
+  "holiday.owedHint": "Un petit cadeau en approche 🎁",
   "common.save": "Enregistrer",
   "common.saveChanges": "Enregistrer",
   "common.saving": "Enregistrement…",

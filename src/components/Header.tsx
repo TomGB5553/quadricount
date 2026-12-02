@@ -26,9 +26,22 @@ export default async function Header() {
             href="/balances"
             data-tap
             aria-label={t("nav.home")}
-            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-2.5 py-1 font-semibold text-ink transition-colors hover:bg-surface-2 active:bg-surface-2"
+            className="home-btn flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-2.5 py-1 font-semibold text-ink transition-colors hover:bg-surface-2 active:bg-surface-2"
           >
+            {/* Gingerbread house, holiday season only */}
+            <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden className="xmas-only -my-1">
+              <path d="M16 3 3 14h3v14h20V14h3z" fill="#b8733a" stroke="#7a4520" strokeWidth="1.2" strokeLinejoin="round" />
+              <path d="M2.5 14.5 16 3l13.5 11.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M4.5 16.5q1.5 2 3 0t3 0 3 0 3 0 3 0 3 0 3 0 3 0" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
+              <rect x="13" y="19" width="6" height="9" rx="3" fill="#7a4520" />
+              <rect x="7.5" y="18.5" width="4" height="4" rx="0.8" fill="#ffd36b" stroke="#fff" strokeWidth="1" />
+              <rect x="20.5" y="18.5" width="4" height="4" rx="0.8" fill="#ffd36b" stroke="#fff" strokeWidth="1" />
+              <circle cx="16" cy="11" r="1.6" fill="#e0453a" />
+              <circle cx="9" cy="25.5" r="1.1" fill="#3aa36b" />
+              <circle cx="23" cy="25.5" r="1.1" fill="#e0453a" />
+            </svg>
             <svg
+              className="no-xmas"
               width="15"
               height="15"
               viewBox="0 0 24 24"

@@ -43,7 +43,7 @@ export default function GroupsHeader({ title }: { title: string }) {
           aria-label={t("groups.addMenu")}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((o) => !o)}
-          className={`relative z-20 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-ink shadow-md shadow-primary/25 transition-all hover:bg-primary-hover active:scale-95 ${
+          className={`snow-cap relative z-20 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-ink shadow-md shadow-primary/25 transition-all hover:bg-primary-hover active:scale-95 ${
             menuOpen ? "rotate-45" : ""
           }`}
         >

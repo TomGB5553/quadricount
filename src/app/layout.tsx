@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
+import Snowfall from "@/components/Snowfall";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLocale } from "@/lib/i18n/server";
 import { preload } from "react-dom";
@@ -25,6 +26,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang={locale} className={`${appFont.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-bg text-ink">
         <I18nProvider locale={locale}>
+          <Snowfall />
           <Header />
           <div className="flex flex-1 flex-col">{children}</div>
         </I18nProvider>
