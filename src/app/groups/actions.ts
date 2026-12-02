@@ -53,7 +53,7 @@ export async function createGroup(formData: FormData) {
 }
 
 // "Gift" tab: copy this group's members minus the recipients into a new
-// group, then go straight to adding the gift expense there.
+// gift group, then open it (survey -> plan -> refunds).
 export async function createSubgroup(
   parentId: string,
   excludedMemberIds: string[],
@@ -68,7 +68,7 @@ export async function createSubgroup(
   });
   if (error) throw new Error(error.message);
   revalidatePath("/balances");
-  redirect(`/groups/${groupId}/expenses/new`);
+  redirect(`/groups/${groupId}`);
 }
 
 // Turn categories on later (from the Expenses tab's category filter).

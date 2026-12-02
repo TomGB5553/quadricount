@@ -14,6 +14,7 @@ import ExpensesPanel from "./ExpensesPanel";
 import MembersToolbar from "./MembersToolbar";
 import MergeMembers from "./MergeMembers";
 import NoAlcoholToggle from "./NoAlcoholToggle";
+import GiftGroupView from "./gift/GiftGroupView";
 import {
   deleteSettlement,
   setMemberStatus,
@@ -38,7 +39,7 @@ export default async function GroupPage({
     await Promise.all([
       supabase
         .from("groups")
-        .select("id, name, description, default_currency, group_type, categories, archived_at, parent_group_id")
+        .select("id, name, description, default_currency, group_type, categories, archived_at, parent_group_id, is_gift")
         .eq("id", id)
         .maybeSingle(),
       supabase
@@ -65,6 +66,18 @@ export default async function GroupPage({
     ]);
 
   if (!group) notFound();
+
+  // gift groups get their own simple screen (survey -> plan -> refunds)
+  if (group.is_gift) {
+    return (
+      <GiftGroupView
+        group={group}
+        members={members ?? []}
+        expenses={expenses ?? []}
+        settlements={settlements ?? []}
+      />
+    );
+  }
 
   const isOwner = members?.some(
     (m) => m.user_id === user.id && m.role === "owner" && m.status === "active",

@@ -54,6 +54,16 @@ export default async function BalancesPage() {
       "group_id, created_at, currency, fx_rate_to_group_currency, from_member, to_member, amount",
     );
 
+  // gift groups waiting on me (survey / contribute / buy) — see gift flow
+  const { data: giftTodosRaw } = await supabase.rpc("my_gift_todos");
+  const giftTodos = (giftTodosRaw ?? []) as {
+    group_id: string;
+    answered: boolean;
+    has_plan: boolean;
+    bought: boolean;
+    is_payer: boolean;
+  }[];
+
   const today = serverToday();
   const rateCache = new Map<string, number>();
   async function toPreferred(minor: number, from: string): Promise<number> {
@@ -286,6 +296,48 @@ export default async function BalancesPage() {
           )}
         </section>
       )}
+
+      {(() => {
+        const cards = giftTodos.flatMap((g) => {
+          const row = perGroup.find((r) => r.id === g.group_id);
+          if (!row) return [];
+          const href = `/groups/${g.group_id}`;
+          if (g.bought && row.myNet < 0)
+            return [{ key: g.group_id, href, name: row.name,
+              text: t("giftflow.todoRefund", { amount: formatMoney(-row.myNet, row.currency) }),
+              cta: t("giftflow.todoRefundCta") }];
+          if (!g.answered && !g.has_plan)
+            return [{ key: g.group_id, href, name: row.name,
+              text: t("giftflow.todoSurvey"), cta: t("giftflow.todoSurveyCta") }];
+          if (!g.answered && g.has_plan)
+            return [{ key: g.group_id, href, name: row.name,
+              text: t("giftflow.todoContribute"), cta: t("giftflow.todoContributeCta") }];
+          if (g.is_payer && !g.bought)
+            return [{ key: g.group_id, href, name: row.name,
+              text: t("giftflow.todoBuy"), cta: t("giftflow.todoBuyCta") }];
+          return [];
+        });
+        if (!cards.length) return null;
+        return (
+          <section className="flex flex-col gap-2">
+            {cards.map((c) => (
+              <Link
+                key={c.key}
+                href={c.href}
+                className="flex items-center justify-between gap-3 rounded-2xl bg-primary/10 px-4 py-3 ring-1 ring-primary/30 transition-colors hover:bg-primary/15"
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate text-sm font-bold">{c.name}</span>
+                  <span className="text-sm text-muted">{c.text}</span>
+                </span>
+                <span className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-sm font-bold text-primary-ink">
+                  {c.cta}
+                </span>
+              </Link>
+            ))}
+          </section>
+        );
+      })()}
 
       <section className="flex flex-col gap-3">
         <GroupsHeader title={t("groups.title")} />
