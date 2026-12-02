@@ -11,6 +11,7 @@ const en = {
   "train.arrived": "The little train made it! Merry Christmas 🎄",
   // common
   "common.save": "Save",
+  "common.close": "Close",
   "common.saveChanges": "Save changes",
   "common.saving": "Saving…",
   "common.loading": "Loading…",
@@ -155,6 +156,8 @@ const en = {
   "group.tabExpenses": "Expenses",
   "group.tabBalances": "Balances",
   "group.tabMembers": "Members",
+  "group.swipeCueTitle": "Swipe left to see balances",
+  "group.swipeCueBody": "Slide the screen sideways to switch between expenses, balances and members.",
 
   // balances panel
   "bal.iOwe": "You owe",
@@ -571,12 +574,12 @@ const fr: Record<keyof typeof en, string> = {
   // holiday season
   "holiday.oweHint": "On règle ça avant Noël ? 🎄",
   "holiday.owedHint": "Un petit cadeau en approche 🎁",
-  "common.save": "Enregistrer",
-  "common.saveChanges": "Enregistrer",
   "train.aria": "Compte à rebours de Noël : un petit train qui grimpe jusqu'au sapin",
   "train.daysLeft": "Le petit train grimpe… encore {n} jours avant Noël",
   "train.tomorrow": "Presque en haut… c'est Noël demain !",
   "train.arrived": "Le petit train est arrivé ! Joyeux Noël 🎄",
+  "common.save": "Enregistrer",
+  "common.saveChanges": "Enregistrer",
   "common.saving": "Enregistrement…",
   "common.loading": "Chargement…",
   "common.cancel": "Annuler",
@@ -716,6 +719,9 @@ const fr: Record<keyof typeof en, string> = {
   "group.tabExpenses": "Dépenses",
   "group.tabBalances": "Soldes",
   "group.tabMembers": "Membres",
+  "common.close": "Fermer",
+  "group.swipeCueTitle": "Glisse vers la gauche pour voir les soldes",
+  "group.swipeCueBody": "Fais glisser l\u2019écran sur le côté pour passer des dépenses aux soldes et aux membres.",
 
   "bal.iOwe": "Tu dois",
   "bal.owesYou": "{name} te doit",

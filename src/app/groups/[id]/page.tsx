@@ -502,6 +502,7 @@ export default async function GroupPage({
 
       <GroupTabs
         initialTab={initialTab}
+        showSwipeCue={(expenses?.length ?? 0) < 4}
         labels={[
           t("group.tabExpenses"),
           t("group.tabBalances"),
