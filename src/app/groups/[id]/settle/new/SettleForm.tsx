@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { CURRENCIES } from "@/lib/currencies";
 import SubmitButton from "@/components/SubmitButton";
@@ -224,20 +223,17 @@ export default function SettleForm({
             </button>
           )}
 
+          {/* spacer so the last field can scroll above the floating button */}
+          <div className="h-20" />
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-bg via-bg/85 to-transparent" />
           <button
             type="button"
             disabled={!canContinue}
             onClick={() => setConfirming(true)}
-            className="w-full rounded-xl bg-primary px-4 py-3.5 text-base font-semibold text-primary-ink hover:bg-primary-hover disabled:opacity-50"
+            className="fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full bg-primary px-8 py-3.5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg hover:bg-primary-hover disabled:opacity-50"
           >
             {t("settle.continue")}
           </button>
-          <Link
-            href={`/groups/${groupId}`}
-            className="text-center text-sm text-muted"
-          >
-            {t("common.cancel")}
-          </Link>
         </>
       )}
     </form>

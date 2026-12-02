@@ -76,7 +76,7 @@ export default async function AddEntryPage({
         <Link
           href={`/groups/${id}`}
           aria-label={t("common.cancel")}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-sm transition-colors hover:bg-surface-2 active:scale-95"
         >
           <svg
             width="20"
