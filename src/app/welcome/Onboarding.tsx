@@ -2,12 +2,30 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/client";
 import Avatar from "@/components/Avatar";
 
-const STEPS = ["hello", "how", "name", "iban", "drinks", "done"] as const;
+const ALL_STEPS = ["hello", "how", "name", "iban", "drinks", "install", "done"] as const;
+type Platform = "ios" | "android" | null;
+
+// Android Chrome's install prompt event (not in the TS DOM lib)
+type InstallPromptEvent = Event & { prompt: () => Promise<void> };
+
+const noop = () => () => {};
+
+// Phones only, and only when not already opened from the home screen.
+function detectPlatform(): Platform {
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true;
+  if (standalone) return null;
+  const ua = nav.userAgent;
+  if (/iPhone|iPod/.test(ua)) return "ios";
+  if (/Android/.test(ua) && /Mobile/.test(ua)) return "android";
+  return null;
+}
 
 // same rule as the DB check on payout_details.iban
 const IBAN_RE = /^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/;
@@ -28,6 +46,19 @@ export default function Onboarding({ initialName }: { initialName: string }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const platform = useSyncExternalStore(noop, detectPlatform, () => null);
+  const [installEvt, setInstallEvt] = useState<InstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setInstallEvt(e as InstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
+  const STEPS = ALL_STEPS.filter((s) => s !== "install" || platform !== null);
 
   const go = (to: number) => {
     setError("");
@@ -71,6 +102,13 @@ export default function Onboarding({ initialName }: { initialName: string }) {
       setBusy(false);
       if (error) return setError(error.message);
     }
+    next();
+  }
+
+  async function nativeInstall() {
+    if (!installEvt) return;
+    await installEvt.prompt();
+    setInstallEvt(null);
     next();
   }
 
@@ -254,6 +292,57 @@ export default function Onboarding({ initialName }: { initialName: string }) {
               className="mt-2 w-full py-2 text-sm font-semibold text-muted hover:text-ink"
             >
               {t("welcome.skip")}
+            </button>
+          </Screen>
+        )}
+
+        {current === "install" && (
+          <Screen
+            art={
+              <div className="ob-pop grid h-24 w-24 place-items-center rounded-3xl bg-primary text-5xl shadow-lg">
+                📲
+              </div>
+            }
+            title={t("welcome.installTitle")}
+            text={t("welcome.installText")}
+          >
+            {platform === "android" && installEvt ? (
+              <button type="button" onClick={nativeInstall} className={`${primaryBtn} mb-2`}>
+                {t("welcome.installNow")}
+              </button>
+            ) : (
+              <ol className="mb-6 flex flex-col gap-3">
+                {(platform === "ios"
+                  ? ([
+                      ["⬆️", "welcome.installIos1"],
+                      ["➕", "welcome.installIos2"],
+                      ["✅", "welcome.installIos3"],
+                    ] as const)
+                  : ([
+                      ["⋮", "welcome.installAndroid1"],
+                      ["➕", "welcome.installAndroid2"],
+                      ["✅", "welcome.installAndroid3"],
+                    ] as const)
+                ).map(([icon, key], i) => (
+                  <li
+                    key={key}
+                    className="ob-rise flex items-center gap-3 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line/60"
+                    style={{ animationDelay: `${150 + i * 180}ms` }}
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-xl font-bold">
+                      {icon}
+                    </span>
+                    <span className="text-sm font-semibold">{t(key)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <button
+              type="button"
+              onClick={next}
+              className={installEvt && platform === "android" ? "mt-2 w-full py-2 text-sm font-semibold text-muted hover:text-ink" : primaryBtn}
+            >
+              {installEvt && platform === "android" ? t("welcome.skip") : t("welcome.installDone")}
             </button>
           </Screen>
         )}

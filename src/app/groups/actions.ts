@@ -11,6 +11,7 @@ import { buildSettlePlan } from "@/lib/settle-plan";
 import { GROUP_TYPES, isCategory, isGroupType } from "@/lib/categories";
 import { computeGroupBalances, settleUp } from "@/lib/balances";
 import { parseMinor, serverToday } from "@/lib/amount";
+import { isFrequency, nextOccurrence, type Frequency } from "@/lib/recurring";
 
 const todayStr = () => serverToday();
 
@@ -170,7 +171,108 @@ export async function createExpense(formData: FormData) {
     f.spentAt,
   );
 
+  // "Repeat": save a template; later copies are created by runDueRecurring()
+  const repeat = formData.get("repeat");
+  if (isFrequency(repeat)) {
+    const start = f.spentAt ?? todayStr();
+    const { data: rec, error: recErr } = await supabase.from("recurring_expenses").insert({
+      group_id: f.groupId,
+      description: f.description,
+      total_amount: f.amount,
+      currency: f.currency || null,
+      category: f.category ?? null,
+      payers: f.payers,
+      components: f.components,
+      frequency: repeat,
+      anchor_day: Number(start.slice(8, 10)),
+      next_date: nextOccurrence(start, repeat, Number(start.slice(8, 10))),
+    }).select("id").single();
+    if (recErr) throw new Error(recErr.message);
+    await supabase.rpc("set_expense_recurring", {
+      p_expense_id: expenseId as string,
+      p_recurring_id: rec.id,
+    });
+  }
+
   redirect(`/groups/${f.groupId}`);
+}
+
+/**
+ * Create every recurring expense that has come due in this group (called when
+ * the group page loads). Each step "claims" an occurrence by moving next_date
+ * forward only if nobody else did first, so two people opening the group at
+ * the same moment never create the same rent twice.
+ */
+export async function runDueRecurring(groupId: string) {
+  const supabase = await createClient();
+  const today = todayStr();
+  const { data: due } = await supabase
+    .from("recurring_expenses")
+    .select("id, description, total_amount, currency, category, payers, components, frequency, anchor_day, next_date")
+    .eq("group_id", groupId)
+    .is("stopped_at", null)
+    .lte("next_date", today);
+
+  let created = 0;
+  for (const r of due ?? []) {
+    const freq = r.frequency as Frequency;
+    let date = r.next_date as string;
+    // safety cap: at most a year's worth of catch-up per load
+    for (let i = 0; i < 60 && date <= today; i++) {
+      const next = nextOccurrence(date, freq, r.anchor_day);
+      const { data: claimed } = await supabase
+        .from("recurring_expenses")
+        .update({ next_date: next })
+        .eq("id", r.id)
+        .eq("next_date", date)
+        .select("id");
+      if (!claimed || claimed.length === 0) break; // someone else got it
+
+      const { data: expenseId, error } = await supabase.rpc("create_expense_with_splits", {
+        p_group_id: groupId,
+        p_description: r.description,
+        p_total_amount: r.total_amount,
+        p_currency: r.currency,
+        p_spent_at: date,
+        p_payers: r.payers,
+        p_components: r.components,
+      });
+      if (error) {
+        // e.g. a member in the template was removed: put the date back and stop
+        await supabase.from("recurring_expenses").update({ next_date: date }).eq("id", r.id);
+        console.error("recurring expense failed", r.id, error.message);
+        break;
+      }
+      await supabase.rpc("set_expense_recurring", {
+        p_expense_id: expenseId as string,
+        p_recurring_id: r.id,
+      });
+      if (r.category) {
+        await supabase.rpc("set_expense_category", {
+          p_expense_id: expenseId as string,
+          p_category: r.category,
+        });
+      }
+      await lockFxRate(supabase, "expenses", expenseId as string, groupId, r.currency ?? "", date);
+      created++;
+      date = next;
+    }
+  }
+  return created;
+}
+
+export async function stopRecurring(formData: FormData) {
+  await requireUser();
+  const id = String(formData.get("recurringId") ?? "");
+  const groupId = String(formData.get("groupId") ?? "");
+  const supabase = await createClient();
+  // soft stop: past expenses keep their 🔁 link
+  const { error } = await supabase
+    .from("recurring_expenses")
+    .update({ stopped_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/groups/${groupId}`);
 }
 
 export async function updateExpense(formData: FormData) {

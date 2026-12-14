@@ -17,6 +17,7 @@ import NoAlcoholToggle from "./NoAlcoholToggle";
 import GiftGroupView from "./gift/GiftGroupView";
 import {
   deleteSettlement,
+  runDueRecurring,
   setMemberStatus,
   updateMyGroupName,
 } from "../actions";
@@ -35,7 +36,10 @@ export default async function GroupPage({
   const supabase = await createClient();
   const t = await getT();
 
-  const [{ data: group }, { data: members }, { data: expenses }, { data: settlements }] =
+  // create any rent/subscription that has come due since the last visit
+  await runDueRecurring(id);
+
+  const [{ data: group }, { data: members }, { data: expenses }, { data: settlements }, { data: recurring }] =
     await Promise.all([
       supabase
         .from("groups")
@@ -50,7 +54,7 @@ export default async function GroupPage({
       supabase
         .from("expenses")
         .select(
-          "id, description, category, total_amount, currency, fx_rate_to_group_currency, spent_at, expense_payers(member_id, amount), expense_allocations(member_id, amount)",
+          "id, description, category, total_amount, currency, fx_rate_to_group_currency, spent_at, recurring_id, expense_payers(member_id, amount), expense_allocations(member_id, amount)",
         )
         .eq("group_id", id)
         .order("spent_at", { ascending: false })
@@ -63,6 +67,12 @@ export default async function GroupPage({
         .eq("group_id", id)
         .order("settled_at", { ascending: false })
         .order("created_at", { ascending: false }),
+      supabase
+        .from("recurring_expenses")
+        .select("id, description, total_amount, currency, frequency, next_date")
+        .eq("group_id", id)
+        .is("stopped_at", null)
+        .order("next_date", { ascending: true }),
     ]);
 
   if (!group) notFound();
@@ -121,6 +131,22 @@ export default async function GroupPage({
     (tr) => tr.from !== myMemberId && tr.to !== myMemberId,
   );
   const myNet = myMemberId ? (balances.get(myMemberId) ?? 0) : null;
+  const totalSpent = (expenses ?? []).reduce(
+    (s, e) => s + e.total_amount * (e.fx_rate_to_group_currency || 1),
+    0,
+  );
+  // my consumption: my slice of every expense, in the group currency
+  const myShare = myMemberId
+    ? (expenses ?? []).reduce(
+        (s, e) =>
+          s +
+          e.expense_allocations
+            .filter((a) => a.member_id === myMemberId)
+            .reduce((x, a) => x + a.amount, 0) *
+            (e.fx_rate_to_group_currency || 1),
+        0,
+      )
+    : 0;
 
   // "Whose turn to pay?" — see suggestNextPayer for the heuristics.
   const nextPayerHit = suggestNextPayer({
@@ -481,33 +507,52 @@ export default async function GroupPage({
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 p-5 pb-28">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="text-2xl font-extrabold tracking-tight">
-          {group.name}
-        </h1>
-        {group.archived_at && (
-          <p className="rounded-xl bg-surface-2 px-3.5 py-2.5 text-sm text-muted ring-1 ring-line/60">
-            🗄️ {t("archive.banner")}
-          </p>
-        )}
-        {group.description && (
-          <p className="text-sm text-muted">{group.description}</p>
-        )}
-        <p
-          className={`mt-1 text-base font-bold ${
-            myNet && myNet > 0
-              ? "text-pos"
-              : myNet && myNet < 0
-                ? "text-neg"
-                : "text-muted"
-          }`}
-        >
-          {myNet && myNet > 0
-            ? t("group.youreOwed", { amount: formatMoney(myNet, gc) })
-            : myNet && myNet < 0
-              ? t("group.youOwe", { amount: formatMoney(-myNet, gc) })
-              : t("group.settledUp")}
-        </p>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <h1 className="min-w-0 flex-1 truncate text-2xl font-extrabold tracking-tight">
+            {group.name}
+          </h1>
+          {group.archived_at && (
+            <span
+              title={t("archive.banner")}
+              className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted ring-1 ring-line/60"
+            >
+              🗄️ {t("group.archivedPill")}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+              {t("group.myBalance")}
+            </span>
+            <span
+              className={`text-2xl font-extrabold tabular-nums ${
+                myNet && myNet > 0
+                  ? "text-pos"
+                  : myNet && myNet < 0
+                    ? "text-neg"
+                    : "text-ink"
+              }`}
+            >
+              {myNet && myNet > 0 ? "+" : ""}
+              {formatMoney(myNet ?? 0, gc)}
+            </span>
+          </div>
+          <div className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+              {t("group.myShare")}
+            </span>
+            <span className="flex flex-wrap items-baseline gap-x-1 tabular-nums">
+              <span className="text-2xl font-extrabold">
+                {formatMoney(Math.round(myShare), gc)}
+              </span>
+              <span className="text-sm font-semibold text-muted">
+                / {formatMoney(totalSpent, gc)}
+              </span>
+            </span>
+          </div>
+        </div>
       </div>
 
       {paid === "1" && (
@@ -539,6 +584,7 @@ export default async function GroupPage({
               </Link>
             )}
             <ExpensesPanel
+              recurring={recurring ?? []}
               groupId={group.id}
               groupCurrency={gc}
               members={(members ?? []).map((m) => ({

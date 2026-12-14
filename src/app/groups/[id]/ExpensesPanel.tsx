@@ -15,9 +15,18 @@ import {
   type CategoryKey,
   type GroupType,
 } from "@/lib/categories";
-import { enableGroupCategories } from "../actions";
+import { enableGroupCategories, stopRecurring } from "../actions";
+import ConfirmSubmit from "@/components/ConfirmSubmit";
 
 type Member = { id: string; display_name: string };
+type Recurring = {
+  id: string;
+  description: string;
+  total_amount: number;
+  currency: string | null;
+  frequency: string;
+  next_date: string;
+};
 type Expense = {
   id: string;
   description: string;
@@ -26,6 +35,7 @@ type Expense = {
   currency: string;
   fx_rate_to_group_currency: number;
   spent_at: string;
+  recurring_id?: string | null;
   expense_payers: { member_id: string; amount: number }[];
   expense_allocations: { member_id: string; amount: number }[];
 };
@@ -38,7 +48,9 @@ export default function ExpensesPanel({
   myMemberId,
   categories,
   groupType,
+  recurring = [],
 }: {
+  recurring?: Recurring[];
   groupId: string;
   groupCurrency: string;
   members: Member[];
@@ -50,6 +62,7 @@ export default function ExpensesPanel({
   const t = useT();
   const locale = useLocale();
   const [filter, setFilter] = useState<string | null>(null);
+  const [recOnly, setRecOnly] = useState(false);
   const [catFilter, setCatFilter] = useState<CategoryKey | null>(null);
   const [menuOpen, setMenuOpen] = useState<"others" | "category" | null>(null);
   const [popupOpen, setPopupOpen] = useState(false);
@@ -110,7 +123,9 @@ export default function ExpensesPanel({
   const catOfE = (e: Expense) => categoryOf(e, categories);
   const visible = expenses.filter(
     (e) =>
-      (!filter || involves(e, filter)) && (!catFilter || catOfE(e) === catFilter),
+      (!filter || involves(e, filter)) &&
+      (!catFilter || catOfE(e) === catFilter) &&
+      (!recOnly || !!e.recurring_id),
   );
 
   // categories present in this group's list, most-used first
@@ -119,6 +134,7 @@ export default function ExpensesPanel({
     const c = catOfE(e);
     catCounts.set(c, (catCounts.get(c) ?? 0) + 1);
   }
+  const hasRecurring = recurring.length > 0 || expenses.some((e) => e.recurring_id);
   const usedCats = [...catCounts.entries()].sort((a, b) => b[1] - a[1]);
 
   function enableCategories() {
@@ -136,17 +152,6 @@ export default function ExpensesPanel({
     e.currency === groupCurrency
       ? minor
       : Math.round(minor * (e.fx_rate_to_group_currency || 1));
-
-  const personSummary =
-    filter && visible.length > 0
-      ? visible.reduce(
-          (acc, e) => ({
-            share: acc.share + inGroupCurrency(e, shareOf(e, filter)),
-            paid: acc.paid + inGroupCurrency(e, paidBy(e, filter)),
-          }),
-          { share: 0, paid: 0 },
-        )
-      : null;
 
   // group the (already date-sorted) list under one header per day
   const byDate: { date: string; items: Expense[] }[] = [];
@@ -175,88 +180,130 @@ export default function ExpensesPanel({
         : "border-line text-muted"
     }`;
 
+  const seg = (active: boolean) =>
+    `whitespace-nowrap rounded-full px-2.5 py-1 text-xs transition-colors ${
+      active ? "bg-surface font-semibold text-ink shadow-sm" : "text-muted hover:text-ink"
+    }`;
+
   return (
     <section className="flex flex-col gap-3">
       {members.length > 0 && (
         <div ref={menuRef} className="relative flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setFilter(null)}
-            className={chip(!filter)}
-          >
-            {t("exp.filterEveryone")}
-          </button>
-          {meMember && (
+          {/* who-filter as one compact segmented switch: Everyone | You | 👥▾ */}
+          <div className="relative flex items-center rounded-full bg-surface-2 p-0.5 ring-1 ring-line/60">
             <button
               type="button"
-              onClick={() => setFilter(meMember.id)}
-              className={chip(filter === meMember.id)}
+              onClick={() => setFilter(null)}
+              aria-pressed={!filter}
+              className={seg(!filter)}
             >
-              {t("exp.filterYou")}
+              {t("exp.filterEveryone")}
             </button>
-          )}
-          {others.length > 0 && (
-            <div>
+            {meMember && (
+              <button
+                type="button"
+                onClick={() => setFilter(meMember.id)}
+                aria-pressed={filter === meMember.id}
+                className={seg(filter === meMember.id)}
+              >
+                {t("exp.filterYou")}
+              </button>
+            )}
+            {others.length > 0 && (
               <button
                 type="button"
                 onClick={() => setMenuOpen((o) => (o === "others" ? null : "others"))}
                 aria-expanded={menuOpen === "others"}
-                className={`${chip(othersActive)} flex items-center gap-1`}
+                aria-label={t("exp.filterOthers")}
+                title={t("exp.filterOthers")}
+                className={`${seg(othersActive)} flex max-w-[9rem] items-center gap-0.5`}
               >
-                {othersActive && filter ? nameOf(filter) : t("exp.filterOthers")}
+                {othersActive && filter ? (
+                  <span className="truncate">{nameOf(filter)}</span>
+                ) : (
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                )}
                 <svg
-                  width="12"
-                  height="12"
+                  width="10"
+                  height="10"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.5"
+                  strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden
+                  className="shrink-0"
                 >
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </button>
-              {menuOpen === "others" && (
-                <ul className="absolute left-0 top-full z-30 mt-1.5 max-h-64 w-56 max-w-full overflow-auto rounded-xl bg-surface p-1 shadow-lg ring-1 ring-line">
-                  {others.map((m) => (
-                    <li key={m.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFilter(m.id);
-                          setMenuOpen(null);
-                        }}
-                        className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2 ${
-                          filter === m.id ? "font-bold text-primary" : ""
-                        }`}
-                      >
-                        {m.display_name}
-                        {filter === m.id && (
-                          <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="3"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden
-                          >
-                            <path d="M20 6 9 17l-5-5" />
-                          </svg>
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            )}
+            {others.length > 0 && menuOpen === "others" && (
+              <ul className="absolute right-0 top-full z-30 mt-1.5 max-h-64 w-56 max-w-full overflow-auto rounded-xl bg-surface p-1 shadow-lg ring-1 ring-line">
+                {others.map((m) => (
+                  <li key={m.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilter(m.id);
+                        setMenuOpen(null);
+                      }}
+                      className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-2 ${
+                        filter === m.id ? "font-bold text-primary" : ""
+                      }`}
+                    >
+                      {m.display_name}
+                      {filter === m.id && (
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {hasRecurring && (
+            <button
+              type="button"
+              onClick={() => setRecOnly((v) => !v)}
+              aria-pressed={recOnly}
+              title={t("recurring.filter")}
+              aria-label={t("recurring.filter")}
+              className={`${chip(recOnly)} ${expenses.length > 0 ? "ml-auto" : ""}`}
+            >
+              🔁
+            </button>
           )}
           {expenses.length > 0 && (
-            <div className="ml-auto">
+            <div className={hasRecurring ? "" : "ml-auto"}>
               <button
                 type="button"
                 onClick={() =>
@@ -352,6 +399,34 @@ export default function ExpensesPanel({
         </div>
       )}
 
+      {recOnly && recurring.length > 0 && (
+        <div className="card flex flex-col gap-2 px-4 py-3 text-sm">
+          <div className="font-semibold">{t("recurring.active")}</div>
+          {recurring.map((r) => (
+            <div key={r.id} className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium">{r.description}</div>
+                <div className="text-xs text-muted">
+                  {formatMoney(r.total_amount, r.currency ?? groupCurrency)} ·{" "}
+                  {t(`recurring.${r.frequency}` as "recurring.monthly")} ·{" "}
+                  {t("recurring.next", { date: formatDate(r.next_date, locale) })}
+                </div>
+              </div>
+              <form action={stopRecurring}>
+                <input type="hidden" name="recurringId" value={r.id} />
+                <input type="hidden" name="groupId" value={groupId} />
+                <ConfirmSubmit
+                  confirm={t("recurring.stopConfirm", { name: r.description })}
+                  className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium text-neg"
+                >
+                  {t("recurring.stop")}
+                </ConfirmSubmit>
+              </form>
+            </div>
+          ))}
+        </div>
+      )}
+
       {catFilter && !filter && visible.length > 0 && (
         <p className="text-sm font-semibold">
           {t("exp.categoryTotal", {
@@ -361,26 +436,6 @@ export default function ExpensesPanel({
             ),
             count: visible.length,
           })}
-        </p>
-      )}
-
-      {personSummary && filter && (
-        <p className="text-sm">
-          <span className="font-semibold">
-            {t("exp.personSummary", {
-              name: nameOf(filter),
-              share: formatMoney(personSummary.share, groupCurrency),
-              count: visible.length,
-            })}
-          </span>
-          {personSummary.paid > 0 && (
-            <span className="text-muted">
-              {" · "}
-              {t("exp.personPaid", {
-                amount: formatMoney(personSummary.paid, groupCurrency),
-              })}
-            </span>
-          )}
         </p>
       )}
 
@@ -431,6 +486,15 @@ export default function ExpensesPanel({
                               </span>
                             )}
                             {e.description}
+                            {e.recurring_id && (
+                              <span
+                                title={t("recurring.badge")}
+                                aria-label={t("recurring.badge")}
+                                className="ml-1.5 inline-block rounded-full bg-surface-2 px-1.5 text-[0.7rem] font-semibold text-muted align-middle"
+                              >
+                                🔁
+                              </span>
+                            )}
                           </div>
                           <div className="mt-1">
                             <PaidSplitAvatars

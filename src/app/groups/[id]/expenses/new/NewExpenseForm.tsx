@@ -627,6 +627,17 @@ export default function NewExpenseForm({
             />
           </label>
         </div>
+        {!isEdit && (
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {t("recurring.repeat")}
+            <select name="repeat" defaultValue="" className={field}>
+              <option value="">{t("recurring.never")}</option>
+              <option value="weekly">{t("recurring.weekly")}</option>
+              <option value="monthly">{t("recurring.monthly")}</option>
+              <option value="yearly">{t("recurring.yearly")}</option>
+            </select>
+          </label>
+        )}
 
         {payMode === "split" && (
           <div className="flex flex-col gap-2">
