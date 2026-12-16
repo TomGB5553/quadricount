@@ -770,7 +770,12 @@ export default function NewExpenseForm({
                     />
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5">
+                  {/* Finger-sized targets: 44px tall (Apple's minimum) in a
+                      2-column grid with real gaps, so a slightly-off tap on an
+                      iPhone doesn't land on (or get snapped to) the next
+                      person. touch-action: manipulation stops two quick taps
+                      being read as a double-tap zoom. */}
+                  <div className="grid grid-cols-2 gap-2">
                     {members.map((m) => {
                       const on = ids.includes(m.id);
                       return (
@@ -778,14 +783,15 @@ export default function NewExpenseForm({
                           key={m.id}
                           type="button"
                           onClick={() => toggleItemMember(i, m.id)}
-                          className={`flex items-center gap-1.5 rounded-full border py-1 pl-1 pr-2.5 text-xs ${
+                          aria-pressed={on}
+                          className={`flex min-h-11 min-w-0 touch-manipulation items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-sm ${
                             on
                               ? "border-primary bg-primary text-primary-ink"
                               : "border-line text-muted"
                           }`}
                         >
-                          <Avatar name={m.display_name} size={18} />
-                          {m.display_name}
+                          <Avatar name={m.display_name} size={24} />
+                          <span className="truncate">{m.display_name}</span>
                         </button>
                       );
                     })}
