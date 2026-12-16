@@ -55,6 +55,11 @@ const en = {
 
   // landing
   "welcome.back": "Back",
+  "whatsNew.eyebrow": "What's new",
+  "whatsNew.next": "Next",
+  "whatsNew.back": "Back",
+  "whatsNew.done": "Got it",
+  "whatsNew.close": "Close",
   "welcome.helloTitle": "Welcome to Quadricount",
   "welcome.helloText": "Split costs with friends, without the awkward maths.",
   "welcome.start": "Let's go",
@@ -703,6 +708,11 @@ const fr: Record<keyof typeof en, string> = {
   "nav.language": "Langue",
 
   "welcome.back": "Retour",
+  "whatsNew.eyebrow": "Nouveautés",
+  "whatsNew.next": "Suivant",
+  "whatsNew.back": "Retour",
+  "whatsNew.done": "Compris",
+  "whatsNew.close": "Fermer",
   "welcome.helloTitle": "Bienvenue sur Quadricount",
   "welcome.helloText": "Partage les dépenses entre amis, sans prise de tête.",
   "welcome.start": "C'est parti",

@@ -114,6 +114,13 @@ summary {
   }
 }
 
+/* "What's new" popup entrance */
+@keyframes wn-in {
+  from { opacity: 0; transform: translateY(40px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.wn-in { animation: wn-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
 /* onboarding (/welcome) step transitions */
 @keyframes ob-in-next {
   from { opacity: 0; transform: translateX(40px); }

@@ -3,6 +3,7 @@ import { Nunito } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import Snowfall from "@/components/Snowfall";
+import WhatsNew from "@/components/WhatsNew";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLocale } from "@/lib/i18n/server";
 import { preload } from "react-dom";
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Snowfall />
           <Header />
           <div className="flex flex-1 flex-col">{children}</div>
+          <WhatsNew />
         </I18nProvider>
       </body>
     </html>
