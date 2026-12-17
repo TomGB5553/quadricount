@@ -120,6 +120,32 @@ summary {
   to { opacity: 1; transform: none; }
 }
 .wn-in { animation: wn-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes wn-frame {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+.wn-frame { animation: wn-frame 0.35s ease-out both; }
+/* finger tap in the demo: press at 0.55s, ripple spreads from the fingertip */
+@keyframes wn-press {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(4px) scale(0.86); }
+}
+.wn-press { animation: wn-press 0.3s ease-in-out 0.55s both; }
+@keyframes wn-ripple {
+  from { opacity: 0.9; transform: scale(0.2); }
+  to { opacity: 0; transform: scale(1.6); }
+}
+.wn-ripple { animation: wn-ripple 0.6s ease-out 0.6s both; }
+/* home page gift to-do card: the gift tile wiggles every few seconds */
+@keyframes gift-wiggle {
+  0%, 84%, 100% { transform: rotate(0); }
+  87% { transform: rotate(-12deg) scale(1.08); }
+  90% { transform: rotate(10deg) scale(1.08); }
+  93% { transform: rotate(-6deg); }
+  96% { transform: rotate(4deg); }
+}
+.gift-wiggle { animation: gift-wiggle 3.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .gift-wiggle { animation: none; } }
 
 /* onboarding (/welcome) step transitions */
 @keyframes ob-in-next {

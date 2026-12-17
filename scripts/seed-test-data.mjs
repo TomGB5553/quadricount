@@ -228,6 +228,7 @@ async function ensureUser(p) {
       display_name: p.name,
       username: p.username,
       preferred_currency: p.cur,
+      is_test: true,
     })
     .eq("id", user.id);
   if (pe) throw new Error(`profile ${p.username}: ${pe.message}`);

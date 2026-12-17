@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { pendingAnnouncements } from "@/lib/whats-new";
+import { getTryGroupId } from "@/lib/whats-new-server";
 import WhatsNewModal from "./WhatsNewModal";
 
 // Mounted once in the root layout. Shows the popup only to signed-in users
@@ -21,5 +22,6 @@ export default async function WhatsNew() {
   const pending = pendingAnnouncements(profile.whats_new_seen_at);
   if (pending.length === 0) return null;
 
-  return <WhatsNewModal announcements={pending} />;
+  const groupId = await getTryGroupId(supabase, user.id);
+  return <WhatsNewModal announcements={pending} groupId={groupId} />;
 }

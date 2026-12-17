@@ -1,24 +1,29 @@
 // ─── "What's new" announcements ─────────────────────────────────────────────
-// Each entry becomes a popup with a few swipeable slides, shown once to every
+// Each entry becomes a popup with one slide per feature, shown once to every
 // signed-in user whose account last dismissed the popup before `publishedAt`.
 //
 // Workflow (see CLAUDE.md, "What's new popups"):
-//   1. A new feature ships → add an entry here with status "draft".
+//   1. A new feature ships → add an entry here with status "draft", and a demo
+//      for it in src/components/WhatsNewDemos.tsx.
 //   2. Preview it at /whats-new/<id> (drafts only open in dev, not on Vercel).
 //   3. Once approved, flip status to "live" and set publishedAt to the release
 //      date. Users see it on their next visit.
 //
 // Newest entries go at the TOP of the list.
 
+import type { DemoId } from "@/components/WhatsNewDemos";
+
 export type LocalizedText = { en: string; fr: string };
 
 export type WhatsNewSlide = {
-  // An emoji (shown big in a tile) or an image path under /public, e.g. "/jean-claude-owed.png"
-  art: string;
-  title: LocalizedText;
-  body: LocalizedText; // ONE short line (≈ 10 words max): nobody reads paragraphs
-  // Where to find it, shown as a small chip, e.g. "+ › 🎁 Cadeau". Use real button labels.
-  hint?: LocalizedText;
+  title: LocalizedText; // the feature's name, 2–4 words
+  // Animated mini-screen showing the feature step by step (a finger taps
+  // through the real UI). One caption per demo step, 2–6 words each.
+  demo: DemoId;
+  steps: LocalizedText[];
+  // "Essayer" button. `{group}` is replaced by the user's most recent group;
+  // the button is hidden if they have none.
+  cta?: { href: string; label?: LocalizedText };
 };
 
 export type Announcement = {
@@ -26,34 +31,36 @@ export type Announcement = {
   status: "draft" | "live";
   publishedAt: string; // ISO date; users who dismissed the popup before this see it
   slides: WhatsNewSlide[];
-  // Optional "Try it" button on the last slide. Leave out for features that
-  // live inside a group (there's no single page to send everyone to).
-  cta?: { href: string; label: LocalizedText };
 };
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: "gifts-and-recurring",
     status: "live",
-    publishedAt: "2026-12-16",
+    publishedAt: "2026-12-17T14:15:00Z",
     slides: [
       {
-        art: "🎁",
         title: { en: "Group gifts", fr: "Cadeaux à plusieurs" },
-        body: {
-          en: "A secret group to chip in together.",
-          fr: "Un groupe secret pour cotiser ensemble.",
-        },
-        hint: { en: "+ › 🎁 Gift", fr: "+ › 🎁 Cadeau" },
+        demo: "gift",
+        steps: [
+          { en: "Tap +", fr: "Appuie sur +" },
+          { en: "Choose 🎁 Gift", fr: "Choisis 🎁 Cadeau" },
+          { en: "Pick who it's for: it's secret", fr: "Choisis pour qui : c'est secret" },
+          { en: "Everyone picks a budget, privately", fr: "Chacun choisit son budget, en privé" },
+          { en: "One buys, the others pay back", fr: "Un achète, les autres remboursent" },
+        ],
+        cta: { href: "/groups/{group}/expenses/new?mode=gift" },
       },
       {
-        art: "🔁",
         title: { en: "Recurring expenses", fr: "Dépenses récurrentes" },
-        body: {
-          en: "Rent, subscriptions: added automatically.",
-          fr: "Loyer, abonnements : ajoutés tout seuls.",
-        },
-        hint: { en: "+ › Repeat", fr: "+ › Répéter" },
+        demo: "recurring",
+        steps: [
+          { en: "Tap +", fr: "Appuie sur +" },
+          { en: "Open Repeat", fr: "Ouvre Répéter" },
+          { en: "Pick how often", fr: "Choisis la fréquence" },
+          { en: "It adds itself every month", fr: "Elle s'ajoute toute seule chaque mois" },
+        ],
+        cta: { href: "/groups/{group}/expenses/new" },
       },
     ],
   },

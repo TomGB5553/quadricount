@@ -324,13 +324,24 @@ export default async function BalancesPage() {
               <Link
                 key={c.key}
                 href={c.href}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-primary/10 px-4 py-3 ring-1 ring-primary/30 transition-colors hover:bg-primary/15"
+                data-tap
+                className="flex items-center gap-3 rounded-2xl border-2 border-primary bg-linear-to-r from-primary/25 via-primary/10 to-surface px-3 py-3 shadow-md shadow-primary/25 transition-transform active:scale-[0.98]"
               >
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-sm font-bold">{c.name}</span>
-                  <span className="text-sm text-muted">{c.text}</span>
+                <span className="gift-wiggle grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-2xl shadow-sm">
+                  🎁
                 </span>
-                <span className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-sm font-bold text-primary-ink">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-primary">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                    </span>
+                    {t("giftflow.todoBadge")}
+                  </span>
+                  <span className="line-clamp-2 font-bold leading-tight">{c.name.replace(/^🎁\s*/u, "")}</span>
+                  <span className="text-sm leading-snug text-ink/80">{c.text}</span>
+                </span>
+                <span className="shrink-0 rounded-xl bg-primary px-3 py-2 text-sm font-bold text-primary-ink shadow-sm">
                   {c.cta}
                 </span>
               </Link>

@@ -5,15 +5,19 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useLocale, useT } from "@/lib/i18n/client";
 import type { Announcement } from "@/lib/whats-new";
 import { markWhatsNewSeen } from "@/lib/whats-new-actions";
+import WhatsNewDemo from "./WhatsNewDemos";
 
-// Popup with swipeable slides. Several pending announcements are chained into
-// one deck. In preview mode (/whats-new/<id>), closing saves nothing and
-// offers a replay button.
+// Popup with one slide per feature: an animated demo of the real screens plus
+// an "Essayer" button that opens the feature in the user's most recent group.
+// Several pending announcements are chained into one deck. In preview mode
+// (/whats-new/<id>), closing saves nothing and offers a replay button.
 export default function WhatsNewModal({
   announcements,
+  groupId,
   preview = false,
 }: {
   announcements: Announcement[];
+  groupId: string | null; // fills `{group}` in slide links
   preview?: boolean;
 }) {
   const t = useT();
@@ -25,9 +29,12 @@ export default function WhatsNewModal({
   const touchX = useRef<number | null>(null);
 
   const slides = announcements.flatMap((a) => a.slides);
-  const cta = announcements.at(-1)?.cta;
   const last = step === slides.length - 1;
   const slide = slides[step];
+  const ctaHref =
+    slide.cta && (!slide.cta.href.includes("{group}") || groupId)
+      ? slide.cta.href.replace("{group}", groupId ?? "")
+      : null;
 
   const go = (to: number) => {
     if (to < 0 || to >= slides.length) return;
@@ -73,8 +80,6 @@ export default function WhatsNewModal({
     ) : null;
   }
 
-  const isImage = slide.art.startsWith("/");
-
   return (
     <div
       role="dialog"
@@ -112,32 +117,17 @@ export default function WhatsNewModal({
 
         <div
           key={step}
-          className={`flex min-h-[15rem] flex-col items-center px-6 pb-2 pt-2 text-center ${
+          className={`flex flex-col items-center px-5 pt-1 text-center ${
             dir === "next" ? "ob-next" : "ob-prev"
           }`}
         >
-          <div className="ob-pop mb-4 grid h-32 place-items-center">
-            {isImage ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={slide.art} alt="" className="h-32 w-auto object-contain" />
-            ) : (
-              <span className="grid h-24 w-24 place-items-center rounded-3xl bg-surface-2 text-5xl">
-                {slide.art}
-              </span>
-            )}
-          </div>
-          <h2 className="mb-2 text-xl font-extrabold">{slide.title[locale]}</h2>
-          <p className="text-[15px] leading-relaxed text-muted">{slide.body[locale]}</p>
-          {slide.hint && (
-            <span className="mt-4 rounded-full border border-line bg-surface px-3 py-1 text-sm font-semibold text-ink">
-              {slide.hint[locale]}
-            </span>
-          )}
+          <h2 className="mb-3 text-xl font-extrabold">{slide.title[locale]}</h2>
+          <WhatsNewDemo id={slide.demo} captions={slide.steps.map((c) => c[locale])} />
         </div>
 
         {/* dots */}
         {slides.length > 1 && (
-          <div className="flex justify-center gap-1.5 py-3">
+          <div className="flex justify-center gap-1.5 pb-3 pt-2">
             {slides.map((_, i) => (
               <button
                 key={i}
@@ -153,40 +143,26 @@ export default function WhatsNewModal({
         )}
 
         <div className="flex gap-2 px-5 pb-5 pt-1">
-          {step > 0 && (
-            <button
-              type="button"
-              onClick={() => go(step - 1)}
-              className="rounded-xl border border-line px-4 py-3 font-semibold text-ink hover:bg-surface-2"
-            >
-              {t("whatsNew.back")}
-            </button>
-          )}
-          {!last ? (
-            <button
-              type="button"
-              onClick={() => go(step + 1)}
-              className="flex-1 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-ink hover:bg-primary-hover"
-            >
-              {t("whatsNew.next")}
-            </button>
-          ) : cta ? (
+          {ctaHref && (
             <Link
-              href={cta.href}
+              href={ctaHref}
               onClick={close}
               className="flex-1 rounded-xl bg-primary px-4 py-3 text-center font-semibold text-primary-ink hover:bg-primary-hover"
             >
-              {cta.label[locale]}
+              {slide.cta?.label?.[locale] ?? t("whatsNew.try")}
             </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={close}
-              className="flex-1 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-ink hover:bg-primary-hover"
-            >
-              {t("whatsNew.done")}
-            </button>
           )}
+          <button
+            type="button"
+            onClick={last ? close : () => go(step + 1)}
+            className={`flex-1 rounded-xl px-4 py-3 font-semibold ${
+              ctaHref
+                ? "border border-line text-ink hover:bg-surface-2"
+                : "bg-primary text-primary-ink hover:bg-primary-hover"
+            }`}
+          >
+            {last ? t("whatsNew.done") : t("whatsNew.next")}
+          </button>
         </div>
       </div>
     </div>
