@@ -6,6 +6,8 @@ import { formatMoney } from "@/lib/money";
 import { CURRENCIES } from "@/lib/currencies";
 import SubmitButton from "@/components/SubmitButton";
 import NoAlcoholIcon from "@/components/NoAlcoholIcon";
+import FreshInput from "@/components/FreshInput";
+import AmountAssigner from "./AmountAssigner";
 import PeoplePicker, { PersonPill } from "./PeoplePicker";
 import ReceiptScanButton from "./ReceiptScanButton";
 import {
@@ -18,7 +20,7 @@ import { useT } from "@/lib/i18n/client";
 import type { TFn } from "@/lib/i18n/core";
 import { createExpense, updateExpense } from "../../../actions";
 import { isAlcohol } from "@/lib/alcohol";
-import { calcAmount, isCalculation, localToday, parseAmount, parseMinor } from "@/lib/amount";
+import { localToday, parseAmount, parseMinor, pressOperator, resolveCalc } from "@/lib/amount";
 import { CATEGORIES, guessCategory, isCategory, type CategoryKey } from "@/lib/categories";
 
 type Member = { id: string; display_name: string };
@@ -30,9 +32,10 @@ type Part = {
   amount: string; // how much of the total this part covers (multi-part only)
   included: Record<string, boolean>; // equal
   values: Record<string, string>; // exact / percentage / shares
-  // exact / percentage: people whose value was typed by hand. Everyone else is
+  // percentage: people whose value was typed by hand. Everyone else is
   // re-balanced automatically so the part still adds up.
   locked?: Record<string, boolean>;
+  valuesFor?: Method; // which method `values` was typed for, while on "equal"
 };
 
 export type ExpenseInitial = {
@@ -44,7 +47,7 @@ export type ExpenseInitial = {
   payMode: "single" | "split";
   singlePayer: string;
   payerAmounts: Record<string, string>;
-  parts: Omit<Part, "key" | "locked">[];
+  parts: Omit<Part, "key" | "locked" | "valuesFor">[];
 };
 
 // "12.34" / "12,34" -> 1234 minor units; invalid -> 0
@@ -66,25 +69,6 @@ const methodLabel = (t: TFn, m: Method) =>
       : m === "shares"
         ? t("expForm.methodShares")
         : t("expForm.methodEqual");
-
-// Phone number pads have no operators, so the amount field has a small + of
-// its own. Tapping it again right away switches to −, × then ÷.
-const OPERATORS = ["+", "−", "×", "÷"];
-function pressOperator(raw: string): string {
-  const typed = raw.replace(/[\s+\-−–*×x/÷]+$/i, "");
-  if (!typed) return raw;
-  const current = OPERATORS.indexOf(raw.trim().slice(-1)); // -1 = none yet
-  return typed + OPERATORS[(current + 1) % OPERATORS.length];
-}
-
-// "20+30" -> "50". Plain amounts, and sums that don't give a positive result,
-// are left exactly as typed.
-function resolveCalc(raw: string): string {
-  if (!isCalculation(raw)) return raw;
-  const minor = Math.round(calcAmount(raw) * 100);
-  if (!Number.isFinite(minor) || minor <= 0) return raw;
-  return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2);
-}
 
 // The keyboard's Next / Enter key jumps to the next box you can type in,
 // skipping menus, buttons and locked fields. In the last box it keeps its
@@ -378,7 +362,7 @@ export default function NewExpenseForm({
       prev.map((p) => (p.key === key ? { ...p, ...patch } : p)),
     );
   }
-  // Split `total` units (cents, or hundredths of a percent) equally over `ids`,
+  // Split `total` units (hundredths of a percent) equally over `ids`,
   // giving leftover units to the first ones so it adds up exactly.
   function spread(ids: string[], total: number): Record<string, string> {
     const out: Record<string, string> = {};
@@ -389,16 +373,11 @@ export default function NewExpenseForm({
     return out;
   }
 
-  // Target the part's values must add up to, in hundredths.
-  function targetOf(p: Part): number {
-    return p.method === "percentage" ? 10000 : coverageOf(p);
-  }
-
-  // One person's amount / percent was typed: keep it, keep the others typed by
+  // One person's percent was typed: keep it, keep the others typed by
   // hand, and share what's left equally among the rest.
   function setPartValue(p: Part, memberId: string, raw: string) {
     const values = { ...p.values, [memberId]: raw };
-    if (p.method !== "exact" && p.method !== "percentage") {
+    if (p.method !== "percentage") {
       patchPart(p.key, { values });
       return;
     }
@@ -412,21 +391,26 @@ export default function NewExpenseForm({
     // if nobody is, among everyone not typed by hand.
     const active = free.filter((m) => toUnits(values[m.id] ?? "") > 0);
     const pool = (active.length > 0 ? active : free).map((m) => m.id);
-    const left = Math.max(0, targetOf(p) - fixed);
+    const left = Math.max(0, 10000 - fixed);
     patchPart(p.key, { values: { ...values, ...spread(pool, left) }, locked });
   }
 
-  // Switching to exact / percentage starts from an equal split over the people
-  // ticked in "equal", instead of empty boxes.
+  // Values belong to one method: 25 (%) must not become 25 €. They survive a
+  // detour through "equal". Percentages start from an equal split over the
+  // people ticked there; exact amounts and shares start empty.
   function setPartMethod(p: Part, method: Method) {
-    const empty = members.every((m) => !toNum(p.values[m.id] ?? ""));
-    if ((method === "exact" || method === "percentage") && empty) {
-      const ids = members.filter((m) => p.included[m.id]).map((m) => m.id);
-      const total = method === "percentage" ? 10000 : coverageOf(p);
-      patchPart(p.key, { method, values: total > 0 ? spread(ids, total) : {}, locked: {} });
+    if (method === p.method) return;
+    const valuesFor = p.method === "equal" ? p.valuesFor : p.method;
+    if (method === "equal" || method === valuesFor) {
+      patchPart(p.key, { method, valuesFor });
       return;
     }
-    patchPart(p.key, { method, locked: {} });
+    const ids = members.filter((m) => p.included[m.id]).map((m) => m.id);
+    patchPart(p.key, {
+      method,
+      values: method === "percentage" ? spread(ids, 10000) : {},
+      locked: {},
+    });
   }
 
   function addPart() {
@@ -744,12 +728,12 @@ export default function NewExpenseForm({
             {members.map((m) => (
               <div key={m.id} className="flex items-center gap-2 text-sm">
                 <span className="flex-1">{m.display_name}</span>
-                <input
-                  inputMode="decimal"
+                <FreshInput
+                  aria-label={m.display_name}
                   placeholder="0.00"
                   value={payerAmounts[m.id] ?? ""}
-                  onChange={(e) =>
-                    setPayerAmounts((p) => ({ ...p, [m.id]: e.target.value }))
+                  onValue={(raw) =>
+                    setPayerAmounts((p) => ({ ...p, [m.id]: raw }))
                   }
                   className="w-24 rounded-lg border border-line bg-surface px-2 py-1.5 text-right"
                 />
@@ -851,14 +835,11 @@ export default function NewExpenseForm({
                         {it.name}
                       </span>
                     )}
-                    <input
+                    <FreshInput
                       type="text"
-                      inputMode="decimal"
                       aria-label={t("receipt.editPrice")}
                       value={priceDrafts[i] ?? (it.share / 100).toFixed(2)}
-                      onChange={(e) =>
-                        setPriceDrafts((p) => ({ ...p, [i]: e.target.value }))
-                      }
+                      onValue={(raw) => setPriceDrafts((p) => ({ ...p, [i]: raw }))}
                       onBlur={() => commitItemPrice(i)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
@@ -926,7 +907,8 @@ export default function NewExpenseForm({
 
       {/* ---- split (hidden while a scanned receipt drives the split) ---- */}
       {!receiptActive && (
-      <fieldset className={`${card} text-sm`}>
+      // min-w-0: fieldsets otherwise grow to fit their widest row
+      <fieldset className={`${card} min-w-0 text-sm`}>
         <legend className="text-sm font-semibold">{t("expForm.split")}</legend>
 
         {parts.map((p, idx) => {
@@ -935,7 +917,7 @@ export default function NewExpenseForm({
           return (
             <div
               key={p.key}
-              className="flex flex-col gap-2.5 rounded-3xl border border-line bg-surface-2 p-3"
+              className="flex min-w-0 flex-col gap-2.5 rounded-3xl border border-line bg-surface-2 p-3"
             >
               {multiPart && (
                 <div className="flex items-center justify-between">
@@ -974,13 +956,11 @@ export default function NewExpenseForm({
                   <span className="text-muted">
                     {t("expForm.thisPartCovers")}
                   </span>
-                  <input
-                    inputMode="decimal"
+                  <FreshInput
+                    aria-label={t("expForm.thisPartCovers")}
                     placeholder="0.00"
                     value={p.amount}
-                    onChange={(e) =>
-                      patchPart(p.key, { amount: e.target.value })
-                    }
+                    onValue={(raw) => patchPart(p.key, { amount: raw })}
                     className="w-24 rounded-lg border border-line bg-surface px-2 py-1.5 text-right"
                   />
                   {unassignedMinor > 0 && (
@@ -1014,17 +994,25 @@ export default function NewExpenseForm({
                   }
                   each={equalEach(p, coverage)}
                 />
+              ) : p.method === "exact" ? (
+                <AmountAssigner
+                  members={members}
+                  values={p.values}
+                  onChange={(values) => patchPart(p.key, { values })}
+                  total={coverage}
+                  currency={currencyCode}
+                />
               ) : (
                 <>
                   <div className="flex flex-col gap-2">
                     {members.map((m) => (
                       <div key={m.id} className="flex items-center gap-2">
                         <span className="flex-1">{m.display_name}</span>
-                        <input
-                          inputMode="decimal"
+                        <FreshInput
+                          aria-label={m.display_name}
                           placeholder={p.method === "percentage" ? "%" : "0"}
                           value={p.values[m.id] ?? ""}
-                          onChange={(e) => setPartValue(p, m.id, e.target.value)}
+                          onValue={(raw) => setPartValue(p, m.id, raw)}
                           className="w-24 rounded-xl border border-line px-2 py-1 text-right"
                         />
                       </div>

@@ -35,6 +35,26 @@ export type Announcement = {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "exact-amounts",
+    status: "live",
+    publishedAt: "2026-12-25T23:04:00Z",
+    slides: [
+      {
+        title: { en: "Exact amounts, faster", fr: "Montants exacts, plus vite" },
+        demo: "exact",
+        steps: [
+          { en: "Under Split, choose Exact", fr: "Dans Répartition, choisis Exact" },
+          { en: "Type an amount", fr: "Tape un montant" },
+          { en: "Tap everyone who owes it", fr: "Touche tous ceux qui le doivent" },
+          { en: "Type the next one, tap again", fr: "Tape le suivant, touche encore" },
+          { en: "Reuse an amount in one tap", fr: "Réutilise un montant d'un geste" },
+          { en: "Green: everything is shared out", fr: "Vert : tout est réparti" },
+        ],
+        cta: { href: "/groups/{group}/expenses/new" },
+      },
+    ],
+  },
+  {
     id: "amount-calculator",
     status: "live",
     publishedAt: "2026-12-25T13:57:00Z",

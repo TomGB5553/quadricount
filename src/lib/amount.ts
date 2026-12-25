@@ -50,6 +50,25 @@ export function parseMinor(raw: string): number {
   return Number.isFinite(n) ? Math.round(n * 100) : NaN;
 }
 
+// Phone number pads have no operators, so amount fields have a small + of
+// their own. Tapping it again right away switches to −, × then ÷.
+const OPERATORS = ["+", "−", "×", "÷"];
+export function pressOperator(raw: string): string {
+  const typed = raw.replace(/[\s+\-−–*×x/÷]+$/i, "");
+  if (!typed) return raw;
+  const current = OPERATORS.indexOf(raw.trim().slice(-1)); // -1 = none yet
+  return typed + OPERATORS[(current + 1) % OPERATORS.length];
+}
+
+// "20+30" -> "50". Plain amounts, and sums that don't give a positive result,
+// are left exactly as typed.
+export function resolveCalc(raw: string): string {
+  if (!isCalculation(raw)) return raw;
+  const minor = Math.round(calcAmount(raw) * 100);
+  if (!Number.isFinite(minor) || minor <= 0) return raw;
+  return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2);
+}
+
 // Today's date as "YYYY-MM-DD" in the user's own time zone (not UTC),
 // so an expense added at 00:30 isn't dated yesterday.
 export function localToday(): string {

@@ -10,7 +10,7 @@ import { useLocale, useT } from "@/lib/i18n/client";
 // To add a demo: write a function returning Frame[], register it in DEMOS,
 // and give the slide one caption per frame in src/lib/whats-new.ts.
 
-export type DemoId = "gift" | "recurring" | "calc";
+export type DemoId = "gift" | "recurring" | "calc" | "exact";
 
 type Frame = {
   screen: ReactNode;
@@ -336,8 +336,73 @@ function useCalcFrames(): Frame[] {
   ];
 }
 
+function useExactFrames(): Frame[] {
+  const t = useT();
+  const s = useSample();
+  const names = ["Léa", "Max", "Zoé", "Tom", "Ana", "Hugo"];
+  const methods = [t("expForm.methodEqual"), t("expForm.methodExact"), t("expForm.methodPercent"), t("expForm.methodShares")];
+  const total = 100;
+  const screen = (method: number, box: number, chips: number[], owed: number[]) => {
+    const left = total - owed.reduce((a, b) => a + b, 0);
+    return (
+      <div className="flex h-full flex-col gap-1 p-2">
+        <div className="flex gap-0.5 rounded-lg bg-surface p-0.5">
+          {methods.map((m, i) => (
+            <span
+              key={m}
+              className={`flex-1 rounded-md py-1 text-center text-[10px] font-semibold ${i === method ? "bg-primary text-primary-ink" : "text-muted"}`}
+            >
+              {m}
+            </span>
+          ))}
+        </div>
+        {method === 1 && (
+          <>
+            <span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${left ? "bg-[#F6E2B8] text-[#5A3D0A]" : "bg-[#CBE5D7] text-[#14573A]"}`}>
+              {left
+                ? t("expForm.stillToAssign", { amount: s.money(left), total: s.money(total) })
+                : t("expForm.allAssigned", { amount: s.money(total) })}
+            </span>
+            <span className={`rounded-xl border-2 border-primary bg-surface py-1 text-center text-[17px] font-bold ${box ? "" : "text-muted/50"}`}>
+              {s.money(box)}
+            </span>
+            <div className="flex h-6 gap-1.5">
+              {chips.map((c) => (
+                <Chip key={c} on={c === box}>{s.money(c)}</Chip>
+              ))}
+            </div>
+          </>
+        )}
+        <div className="grid grid-cols-3 gap-1">
+          {names.map((n, i) => {
+            const on = method === 0 || owed[i] > 0;
+            return (
+              <span
+                key={n}
+                className={`flex h-8 flex-col items-center justify-center rounded-2xl border-2 text-[10px] leading-tight ${on ? "border-primary bg-primary/30 font-semibold" : "border-line bg-surface text-muted"}`}
+              >
+                {n}
+                {owed[i] > 0 && <b>{s.money(owed[i])}</b>}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+  return [
+    { screen: screen(0, 0, [], []), tap: [38, 9] },
+    { screen: screen(1, 20, [], []), tap: [50, 41] },
+    { screen: screen(1, 20, [20], [20, 20, 20]), tap: [82, 72] },
+    { screen: screen(1, 10, [10, 20], [20, 20, 20, 10]), tap: [18, 89] },
+    { screen: screen(1, 20, [10, 20], [20, 20, 20, 10, 20]), tap: [28, 56] },
+    { screen: screen(1, 10, [10, 20], [20, 20, 20, 10, 20, 10]) },
+  ];
+}
+
 const DEMOS: Record<DemoId, () => Frame[]> = {
   gift: useGiftFrames,
   recurring: useRecurringFrames,
   calc: useCalcFrames,
+  exact: useExactFrames,
 };

@@ -14,25 +14,31 @@ export function PersonPill({
   on,
   noAlcohol,
   onToggle,
+  amount,
+  keepKeyboard,
 }: {
   name: string;
   on: boolean;
   noAlcohol: boolean;
   onToggle: () => void;
+  amount?: string; // shown under the name (exact split)
+  keepKeyboard?: boolean; // tapping doesn't close the phone keyboard
 }) {
   const t = useT();
   return (
     <button
       type="button"
       aria-pressed={on}
+      onMouseDown={keepKeyboard ? (e) => e.preventDefault() : undefined}
       onClick={onToggle}
-      className={`relative flex min-h-14 min-w-0 touch-manipulation items-center justify-center rounded-[28px] border-2 px-2.5 py-1.5 text-[15px] leading-[1.15] transition-colors ${
+      className={`relative flex min-h-14 min-w-0 touch-manipulation flex-col items-center justify-center rounded-[28px] border-2 px-2.5 py-1.5 text-[15px] leading-[1.15] transition-colors ${
         on
           ? "border-primary bg-primary/30 font-semibold text-ink"
           : "border-line bg-surface text-muted"
       }`}
     >
       <span className="max-w-full text-center [overflow-wrap:anywhere]">{name}</span>
+      {amount && <span className="text-sm font-bold tabular-nums">{amount}</span>}
       {noAlcohol && (
         <NoAlcoholIcon
           size={22}
