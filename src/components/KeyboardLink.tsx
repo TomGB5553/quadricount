@@ -9,9 +9,14 @@ import type { ComponentProps, MouseEvent } from "react";
 // the next page's autoFocus comes too late. So the tap focuses an invisible
 // stand-in field, which opens the keyboard, and it stays open when the page's
 // own autoFocus field takes over.
+//
+// `prefetch` loads the whole page ahead of the tap, so page and keyboard appear
+// together. If the tap comes first, the page's loading screen shows above the
+// keyboard: it should look like the page, not be a full-screen loader.
 export default function KeyboardLink(props: ComponentProps<typeof Link>) {
   return (
     <Link
+      prefetch
       {...props}
       onClick={(e) => {
         props.onClick?.(e);
@@ -32,7 +37,7 @@ function openKeyboard(e: MouseEvent) {
   input.style.cssText =
     "position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;font-size:16px;pointer-events:none";
   // Gone as soon as the real field takes over, or if the page never loads.
-  const giveUp = setTimeout(() => input.blur(), 10_000);
+  const giveUp = setTimeout(() => input.remove(), 10_000);
   input.addEventListener(
     "blur",
     () => {
