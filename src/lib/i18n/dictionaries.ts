@@ -384,13 +384,7 @@ const en = {
     "Payer amounts add up to {paid}, but the total is {total}",
 
   // expense detail
-  "expDetail.youreOwed": "You're owed {amount}",
-  "expDetail.youOwe": "You owe {amount}",
-  "expDetail.square": "You're square on this one",
-  "expDetail.yourShareLine":
-    "Your share {share}{paid} · total {total}",
-  "expDetail.youPaidClause": " · you paid {amount}",
-  "expDetail.notPart": "You weren't part of this expense.",
+  "expDetail.myShare": "My share",
   "expDetail.paidBy": "Paid by",
   "expDetail.splitParts": "Split (in parts)",
   "expDetail.howSplit": "How it's split",
@@ -1048,12 +1042,7 @@ const fr: Record<keyof typeof en, string> = {
   "expForm.payerMismatch":
     "Les montants payés font {paid}, mais le total est {total}",
 
-  "expDetail.youreOwed": "On te doit {amount}",
-  "expDetail.youOwe": "Tu dois {amount}",
-  "expDetail.square": "Tu es à l'équilibre sur celle-ci",
-  "expDetail.yourShareLine": "Ta part {share}{paid} · total {total}",
-  "expDetail.youPaidClause": " · tu as payé {amount}",
-  "expDetail.notPart": "Tu ne faisais pas partie de cette dépense.",
+  "expDetail.myShare": "Ma part",
   "expDetail.paidBy": "Payé par",
   "expDetail.splitParts": "Répartition (en parts)",
   "expDetail.howSplit": "Répartition",

@@ -9,6 +9,7 @@ import Avatar from "@/components/Avatar";
 import { getT, getLocale } from "@/lib/i18n/server";
 import { deleteExpense } from "../../../actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
+import ExpenseHeader from "./ExpenseHeader";
 
 export default async function ExpenseDetailPage({
   params,
@@ -75,8 +76,6 @@ export default async function ExpenseDetailPage({
   const myShare = expense.expense_allocations
     .filter((a) => a.member_id === myMemberId)
     .reduce((s, a) => s + a.amount, 0);
-  const myNet = myPaid - myShare;
-  const inIt = myPaid > 0 || myShare > 0;
 
   const components = [...expense.expense_split_components].sort(
     (a, b) => a.seq - b.seq,
@@ -86,59 +85,18 @@ export default async function ExpenseDetailPage({
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 p-5">
-      <div className="flex flex-col gap-1">
-        <Link href={`/groups/${id}`} className="text-sm text-muted transition-colors hover:underline active:text-ink">
-          ← {group?.name}
-        </Link>
-        <h1 className="text-2xl font-extrabold tracking-tight">
-          {expense.description}
-        </h1>
-
-        {inIt ? (
-          <>
-            <p
-              className={`text-2xl font-extrabold ${
-                myNet > 0 ? "text-pos" : myNet < 0 ? "text-neg" : "text-muted"
-              }`}
-            >
-              {myNet > 0
-                ? t("expDetail.youreOwed", { amount: formatMoney(myNet, cur) })
-                : myNet < 0
-                  ? t("expDetail.youOwe", {
-                      amount: formatMoney(-myNet, cur),
-                    })
-                  : t("expDetail.square")}
-            </p>
-            <p className="text-sm text-muted">
-              {t("expDetail.yourShareLine", {
-                share: formatMoney(myShare, cur),
-                paid:
-                  myPaid > 0
-                    ? t("expDetail.youPaidClause", {
-                        amount: formatMoney(myPaid, cur),
-                      })
-                    : "",
-                total: formatMoney(expense.total_amount, cur),
-              })}
-              {converted && ` ≈ ${converted}`}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="text-xl font-bold text-muted">
-              {formatMoney(expense.total_amount, cur)}
-              {converted && (
-                <span className="text-sm font-normal"> ≈ {converted}</span>
-              )}
-            </p>
-            <p className="text-sm text-muted">{t("expDetail.notPart")}</p>
-          </>
-        )}
-
-        <p className="text-sm text-muted">
-          {formatDate(expense.spent_at, locale)}
-        </p>
-      </div>
+      <ExpenseHeader
+        groupId={id}
+        groupName={group?.name ?? ""}
+        description={expense.description}
+        date={formatDate(expense.spent_at, locale)}
+        balance={myPaid - myShare}
+        share={myShare}
+        total={expense.total_amount}
+        currency={cur}
+        converted={converted}
+        labels={{ balance: t("group.myBalance"), share: t("expDetail.myShare") }}
+      />
 
       <section className="flex flex-col gap-1.5">
         <h2 className="text-sm font-semibold text-muted">
