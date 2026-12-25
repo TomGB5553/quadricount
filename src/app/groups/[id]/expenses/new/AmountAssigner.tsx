@@ -8,45 +8,65 @@ import { PersonPill } from "./PeoplePicker";
 
 type Member = { id: string; display_name: string };
 
-const toText = (minor: number) => (minor / 100).toFixed(2);
+// Everything is counted in hundredths: cents, hundredths of a percent or of a
+// share.
+export type Unit = "money" | "percent" | "shares";
 
-// Exact split: one big amount box, then tap everyone who owes that amount.
+const toText = (n: number) => (n / 100).toFixed(2);
+const plain = (n: number) =>
+  (n / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+
+// Exact, percentage and shares splits: one big box, then tap everyone who owes
+// that amount (or takes that percentage / number of shares).
 // The amount stays ready after a tap (so three people = three taps), and typing
 // again simply starts a new one. Amounts already used stay one tap away.
 export default function AmountAssigner({
   members,
   values,
   onChange,
-  total,
+  unit,
+  total: cost,
   currency,
 }: {
   members: Member[];
   values: Record<string, string>;
   onChange: (next: Record<string, string>) => void;
-  total: number; // cents to hand out
+  unit: Unit;
+  total: number; // cents being split
   currency: string;
 }) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
-  const fmt = (minor: number) => formatMoney(minor, currency);
+  const money = (minor: number) => formatMoney(minor, currency);
+  const fmt = (n: number) =>
+    unit === "money"
+      ? money(n)
+      : unit === "percent"
+        ? `${plain(n)}\u00a0%`
+        : `${plain(n)} ${n === 100 ? t("expDetail.share") : t("expDetail.shares")}`;
 
   const owed = (id: string) => {
     const n = parseMinor(values[id] ?? "");
     return n > 0 ? n : 0; // NaN > 0 is false
   };
   const sum = members.reduce((s, m) => s + owed(m.id), 0);
-  const left = total - sum;
+  // What it has to add up to. Shares are relative: any number of them works.
+  const total = unit === "money" ? cost : unit === "percent" ? 10000 : 0;
+  const left = unit === "shares" ? 0 : total - sum;
   const others = members.filter((m) => owed(m.id) === 0);
 
   // What's in the box: the text being typed, or else the amount kept ready.
   const [typing, setTyping] = useState("");
-  const [ready, setReady] = useState(0);
+  const [ready, setReady] = useState(unit === "shares" && sum === 0 ? 100 : 0);
   const typed = Math.round(calcAmount(typing) * 100);
   const amount = typing ? (typed > 0 ? typed : 0) : ready;
 
   // Amounts used so far, newest first.
   const [memory, setMemory] = useState<number[]>(() => [
-    ...new Set(members.map((m) => owed(m.id)).filter((n) => n > 0)),
+    ...new Set([
+      ...members.map((m) => owed(m.id)).filter((n) => n > 0),
+      ...(unit === "shares" ? [100, 200, 300] : []),
+    ]),
   ]);
 
   function load(minor: number) {
@@ -77,7 +97,24 @@ export default function AmountAssigner({
     });
   }
 
-  const done = total > 0 && left === 0;
+  const done = unit === "shares" ? sum > 0 : total > 0 && left === 0;
+  const status =
+    unit === "shares"
+      ? sum === 0
+        ? t("expForm.hintNoShares")
+        : cost > 0
+          ? t("expForm.hintShares", {
+              shares: fmt(sum),
+              each: money(Math.round((cost * 100) / sum)),
+            })
+          : fmt(sum)
+      : total <= 0
+        ? t("expForm.totalFirst")
+        : done
+          ? t("expForm.allAssigned", { amount: fmt(total) })
+          : left < 0
+            ? t("expForm.overTotal", { amount: fmt(-left) })
+            : t("expForm.stillToAssign", { amount: fmt(left), total: fmt(total) });
   const chip =
     "min-h-10 shrink-0 touch-manipulation rounded-full px-3.5 text-sm font-semibold tabular-nums active:scale-[0.97]";
   // Buttons that must not close the phone keyboard while you're assigning.
@@ -95,13 +132,7 @@ export default function AmountAssigner({
         }`}
       >
         <span aria-live="polite" className="min-w-0 flex-1 font-semibold leading-tight">
-          {total <= 0
-            ? t("expForm.totalFirst")
-            : done
-              ? t("expForm.allAssigned", { amount: fmt(total) })
-              : left < 0
-                ? t("expForm.overTotal", { amount: fmt(-left) })
-                : t("expForm.stillToAssign", { amount: fmt(left), total: fmt(total) })}
+          {status}
         </span>
         {sum > 0 && (
           <button
@@ -191,7 +222,7 @@ export default function AmountAssigner({
           </button>
         ))}
         {memory.length === 0 && (
-          <p className="w-full text-center text-sm text-muted">{t("expForm.typeAmount")}</p>
+          <p className="w-full text-center text-sm text-muted">{t(unit === "percent" ? "expForm.typePercent" : "expForm.typeAmount")}</p>
         )}
       </div>
 

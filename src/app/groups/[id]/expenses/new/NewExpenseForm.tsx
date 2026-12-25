@@ -32,9 +32,6 @@ type Part = {
   amount: string; // how much of the total this part covers (multi-part only)
   included: Record<string, boolean>; // equal
   values: Record<string, string>; // exact / percentage / shares
-  // percentage: people whose value was typed by hand. Everyone else is
-  // re-balanced automatically so the part still adds up.
-  locked?: Record<string, boolean>;
   valuesFor?: Method; // which method `values` was typed for, while on "equal"
 };
 
@@ -47,7 +44,7 @@ export type ExpenseInitial = {
   payMode: "single" | "split";
   singlePayer: string;
   payerAmounts: Record<string, string>;
-  parts: Omit<Part, "key" | "locked" | "valuesFor">[];
+  parts: Omit<Part, "key" | "valuesFor">[];
 };
 
 // "12.34" / "12,34" -> 1234 minor units; invalid -> 0
@@ -362,42 +359,8 @@ export default function NewExpenseForm({
       prev.map((p) => (p.key === key ? { ...p, ...patch } : p)),
     );
   }
-  // Split `total` units (hundredths of a percent) equally over `ids`,
-  // giving leftover units to the first ones so it adds up exactly.
-  function spread(ids: string[], total: number): Record<string, string> {
-    const out: Record<string, string> = {};
-    if (ids.length === 0) return out;
-    const base = Math.floor(total / ids.length);
-    let rem = total - base * ids.length;
-    for (const id of ids) out[id] = ((base + (rem-- > 0 ? 1 : 0)) / 100).toFixed(2);
-    return out;
-  }
-
-  // One person's percent was typed: keep it, keep the others typed by
-  // hand, and share what's left equally among the rest.
-  function setPartValue(p: Part, memberId: string, raw: string) {
-    const values = { ...p.values, [memberId]: raw };
-    if (p.method !== "percentage") {
-      patchPart(p.key, { values });
-      return;
-    }
-    const locked = { ...p.locked, [memberId]: true };
-    const toUnits = (v: string) => Math.round(toNum(v) * 100);
-    const fixed = members
-      .filter((m) => locked[m.id])
-      .reduce((sum, m) => sum + toUnits(values[m.id] ?? ""), 0);
-    const free = members.filter((m) => !locked[m.id]);
-    // Re-balance only among people who are part of this split (non-zero);
-    // if nobody is, among everyone not typed by hand.
-    const active = free.filter((m) => toUnits(values[m.id] ?? "") > 0);
-    const pool = (active.length > 0 ? active : free).map((m) => m.id);
-    const left = Math.max(0, 10000 - fixed);
-    patchPart(p.key, { values: { ...values, ...spread(pool, left) }, locked });
-  }
-
   // Values belong to one method: 25 (%) must not become 25 €. They survive a
-  // detour through "equal". Percentages start from an equal split over the
-  // people ticked there; exact amounts and shares start empty.
+  // detour through "equal".
   function setPartMethod(p: Part, method: Method) {
     if (method === p.method) return;
     const valuesFor = p.method === "equal" ? p.valuesFor : p.method;
@@ -405,12 +368,7 @@ export default function NewExpenseForm({
       patchPart(p.key, { method, valuesFor });
       return;
     }
-    const ids = members.filter((m) => p.included[m.id]).map((m) => m.id);
-    patchPart(p.key, {
-      method,
-      values: method === "percentage" ? spread(ids, 10000) : {},
-      locked: {},
-    });
+    patchPart(p.key, { method, values: {} });
   }
 
   function addPart() {
@@ -454,43 +412,13 @@ export default function NewExpenseForm({
     );
   }
 
-  // validity + hint for one part, given its coverage
-  function evalPart(p: Part, coverage: number) {
-    if (p.method === "equal") {
-      const n = members.filter((m) => p.included[m.id]).length;
-      return {
-        valid: n > 0,
-        hint:
-          n > 0 && coverage > 0
-            ? t("expForm.hintEach", { amount: fmt(Math.round(coverage / n)), n })
-            : t("expForm.hintSelected", { n }),
-      };
-    }
-    if (p.method === "exact") {
-      const sum = members.reduce((s, m) => s + toMinor(p.values[m.id] ?? ""), 0);
-      return {
-        valid: coverage > 0 && sum === coverage,
-        hint: t("expForm.hintOf", { sum: fmt(sum), coverage: fmt(coverage) }),
-      };
-    }
-    if (p.method === "percentage") {
-      const sum = members.reduce((s, m) => s + toNum(p.values[m.id] ?? ""), 0);
-      return {
-        valid: Math.abs(sum - 100) < 0.01,
-        hint: t("expForm.hintPercent", { sum: sum.toFixed(2) }),
-      };
-    }
-    const totalW = members.reduce((s, m) => s + toNum(p.values[m.id] ?? ""), 0);
-    return {
-      valid: totalW > 0,
-      hint:
-        totalW > 0 && coverage > 0
-          ? t("expForm.hintShares", {
-              shares: totalW,
-              each: fmt(Math.round(coverage / totalW)),
-            })
-          : t("expForm.hintNoShares"),
-    };
+  function isPartValid(p: Part, coverage: number): boolean {
+    if (p.method === "equal") return members.some((m) => p.included[m.id]);
+    const values = members.map((m) => p.values[m.id] ?? "");
+    if (p.method === "exact")
+      return coverage > 0 && values.reduce((s, v) => s + toMinor(v), 0) === coverage;
+    const sum = values.reduce((s, v) => s + toNum(v), 0);
+    return p.method === "percentage" ? Math.abs(sum - 100) < 0.01 : sum > 0;
   }
 
   function entriesOf(p: Part) {
@@ -531,7 +459,7 @@ export default function NewExpenseForm({
         entries: entriesOf(p),
       }));
 
-  const partsValid = parts.every((p) => evalPart(p, coverageOf(p)).valid);
+  const partsValid = parts.every((p) => isPartValid(p, coverageOf(p)));
   const coverageValid = !multiPart || assignedMinor === totalMinor;
 
   const canSubmit =
@@ -913,7 +841,6 @@ export default function NewExpenseForm({
 
         {parts.map((p, idx) => {
           const coverage = coverageOf(p);
-          const { valid, hint } = evalPart(p, coverage);
           return (
             <div
               key={p.key}
@@ -994,35 +921,22 @@ export default function NewExpenseForm({
                   }
                   each={equalEach(p, coverage)}
                 />
-              ) : p.method === "exact" ? (
+              ) : (
                 <AmountAssigner
+                  key={p.method}
                   members={members}
                   values={p.values}
                   onChange={(values) => patchPart(p.key, { values })}
+                  unit={
+                    p.method === "exact"
+                      ? "money"
+                      : p.method === "percentage"
+                        ? "percent"
+                        : "shares"
+                  }
                   total={coverage}
                   currency={currencyCode}
                 />
-              ) : (
-                <>
-                  <div className="flex flex-col gap-2">
-                    {members.map((m) => (
-                      <div key={m.id} className="flex items-center gap-2">
-                        <span className="flex-1">{m.display_name}</span>
-                        <FreshInput
-                          aria-label={m.display_name}
-                          placeholder={p.method === "percentage" ? "%" : "0"}
-                          value={p.values[m.id] ?? ""}
-                          onValue={(raw) => setPartValue(p, m.id, raw)}
-                          className="w-24 rounded-xl border border-line px-2 py-1 text-right"
-                        />
-                      </div>
-                    ))}
-                  </div>
-
-                  <p className={`text-xs ${valid ? "text-muted" : "text-neg"}`}>
-                    {hint}
-                  </p>
-                </>
               )}
             </div>
           );
