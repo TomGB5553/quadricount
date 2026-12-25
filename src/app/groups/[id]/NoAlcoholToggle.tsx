@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { useT } from "@/lib/i18n/client";
+import NoAlcoholIcon from "@/components/NoAlcoholIcon";
 import { setMemberNoAlcohol } from "../actions";
 
 // Your own "I don't drink" setting for this group, saved as soon as it's ticked.
@@ -31,7 +32,10 @@ export default function NoAlcoholToggle({
             className="mt-1"
           />
           <span className="flex flex-col gap-0.5">
-            <span className="text-sm font-semibold">🚱 {t("members.noAlcohol")}</span>
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <NoAlcoholIcon />
+              {t("members.noAlcohol")}
+            </span>
             <span className="text-xs text-muted">{t("members.noAlcoholHint")}</span>
           </span>
         </label>

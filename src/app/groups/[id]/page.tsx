@@ -13,6 +13,7 @@ import GroupTabs from "./GroupTabs";
 import ExpensesPanel from "./ExpensesPanel";
 import MembersToolbar from "./MembersToolbar";
 import MergeMembers from "./MergeMembers";
+import NoAlcoholIcon from "@/components/NoAlcoholIcon";
 import NoAlcoholToggle from "./NoAlcoholToggle";
 import GiftGroupView from "./gift/GiftGroupView";
 import {
@@ -448,7 +449,7 @@ export default async function GroupPage({
             </span>
             <div className="flex items-center gap-3 text-xs">
               {m.no_alcohol && m.user_id && (
-                <span title={t("members.noAlcohol")}>🚱</span>
+                <NoAlcoholIcon title={t("members.noAlcohol")} />
               )}
               {m.role === "owner" && (
                 <span className="text-muted">{t("members.owner")}</span>

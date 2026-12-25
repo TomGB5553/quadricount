@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import { formatMoney } from "@/lib/money";
 import { CURRENCIES } from "@/lib/currencies";
 import SubmitButton from "@/components/SubmitButton";
-import Avatar from "@/components/Avatar";
+import NoAlcoholIcon from "@/components/NoAlcoholIcon";
+import PeoplePicker, { PersonPill } from "./PeoplePicker";
 import ReceiptScanButton from "./ReceiptScanButton";
 import {
   reconcile,
@@ -407,6 +408,30 @@ export default function NewExpenseForm({
     return multiPart ? toMinor(p.amount) : totalMinor;
   }
 
+  // amount per person of an equal part, once there is something to divide
+  function equalEach(p: Part, coverage: number): string | null {
+    const n = members.filter((m) => p.included[m.id]).length;
+    return n > 0 && coverage > 0 ? fmt(Math.round(coverage / n)) : null;
+  }
+
+  // "Looks like alcohol: X left out", given who currently shares the cost
+  function alcoholNote(sharingIds: string[]) {
+    const out = members.filter(
+      (m) => soberIds.includes(m.id) && !sharingIds.includes(m.id),
+    );
+    if (out.length === 0 || sharingIds.length === 0) return null;
+    return (
+      <p className="flex items-center gap-2 px-2 text-xs text-muted">
+        <NoAlcoholIcon />
+        <span className="min-w-0">
+          {t("expForm.alcoholExcluded", {
+            names: out.map((m) => m.display_name).join(", "),
+          })}
+        </span>
+      </p>
+    );
+  }
+
   // validity + hint for one part, given its coverage
   function evalPart(p: Part, coverage: number) {
     if (p.method === "equal") {
@@ -770,32 +795,21 @@ export default function NewExpenseForm({
                     />
                   </div>
 
-                  {/* Finger-sized targets: 44px tall (Apple's minimum) in a
-                      2-column grid with real gaps, so a slightly-off tap on an
-                      iPhone doesn't land on (or get snapped to) the next
-                      person. touch-action: manipulation stops two quick taps
-                      being read as a double-tap zoom. */}
-                  <div className="grid grid-cols-2 gap-2">
-                    {members.map((m) => {
-                      const on = ids.includes(m.id);
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => toggleItemMember(i, m.id)}
-                          aria-pressed={on}
-                          className={`flex min-h-11 min-w-0 touch-manipulation items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-sm ${
-                            on
-                              ? "border-primary bg-primary text-primary-ink"
-                              : "border-line text-muted"
-                          }`}
-                        >
-                          <Avatar name={m.display_name} size={24} />
-                          <span className="truncate">{m.display_name}</span>
-                        </button>
-                      );
-                    })}
+                  {/* 2 columns with real gaps, so a slightly-off tap on an
+                      iPhone doesn't land on the next person. */}
+                  <div className="grid grid-cols-2 gap-x-2 gap-y-2.5">
+                    {members.map((m) => (
+                      <PersonPill
+                        key={m.id}
+                        name={m.display_name}
+                        on={ids.includes(m.id)}
+                        noAlcohol={isAlcohol(it.name) && soberIds.includes(m.id)}
+                        onToggle={() => toggleItemMember(i, m.id)}
+                      />
+                    ))}
                   </div>
+
+                  {isAlcohol(it.name) && alcoholNote(ids)}
 
                   <p
                     className={`text-xs ${
@@ -846,7 +860,7 @@ export default function NewExpenseForm({
           return (
             <div
               key={p.key}
-              className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface-2 p-3"
+              className="flex flex-col gap-2.5 rounded-3xl border border-line bg-surface-2 p-3"
             >
               {multiPart && (
                 <div className="flex items-center justify-between">
@@ -913,59 +927,23 @@ export default function NewExpenseForm({
                 </div>
               )}
 
-              {p.method === "equal" && members.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const all = members.every((m) => p.included[m.id]);
-                    patchPart(p.key, {
-                      included: Object.fromEntries(
-                        members.map((m) => [m.id, !all]),
-                      ),
-                    });
-                  }}
-                  className="self-start rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary ring-1 ring-primary/25 transition-all hover:bg-primary/15 active:scale-[0.97]"
-                >
-                  {members.every((m) => p.included[m.id])
-                    ? t("expForm.selectNone")
-                    : t("expForm.selectAll")}
-                </button>
-              )}
-
-              {p.method === "equal" &&
-                alcoholAuto &&
-                soberIds.some((id) => !p.included[id]) && (
-                  <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">
-                    {t("expForm.alcoholExcluded", {
-                      names: members
-                        .filter((m) => soberIds.includes(m.id) && !p.included[m.id])
-                        .map((m) => m.display_name)
-                        .join(", "),
-                    })}
-                  </p>
-                )}
-
-              <div className="flex flex-col gap-2">
-                {members.map((m) => (
-                  <div key={m.id} className="flex items-center gap-2">
-                    {p.method === "equal" ? (
-                      <label className="flex flex-1 items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={!!p.included[m.id]}
-                          onChange={() =>
-                            patchPart(p.key, {
-                              included: {
-                                ...p.included,
-                                [m.id]: !p.included[m.id],
-                              },
-                            })
-                          }
-                        />
-                        {m.display_name}
-                      </label>
-                    ) : (
-                      <>
+              {p.method === "equal" ? (
+                <PeoplePicker
+                  members={members}
+                  included={p.included}
+                  onChange={(included) => patchPart(p.key, { included })}
+                  noAlcoholIds={alcoholAuto ? soberIds : []}
+                  note={
+                    alcoholAuto &&
+                    alcoholNote(members.filter((m) => p.included[m.id]).map((m) => m.id))
+                  }
+                  each={equalEach(p, coverage)}
+                />
+              ) : (
+                <>
+                  <div className="flex flex-col gap-2">
+                    {members.map((m) => (
+                      <div key={m.id} className="flex items-center gap-2">
                         <span className="flex-1">{m.display_name}</span>
                         <input
                           inputMode="decimal"
@@ -974,15 +952,15 @@ export default function NewExpenseForm({
                           onChange={(e) => setPartValue(p, m.id, e.target.value)}
                           className="w-24 rounded-xl border border-line px-2 py-1 text-right"
                         />
-                      </>
-                    )}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
 
-              <p className={`text-xs ${valid ? "text-muted" : "text-neg"}`}>
-                {hint}
-              </p>
+                  <p className={`text-xs ${valid ? "text-muted" : "text-neg"}`}>
+                    {hint}
+                  </p>
+                </>
+              )}
             </div>
           );
         })}
@@ -1041,7 +1019,7 @@ export default function NewExpenseForm({
           <div className="h-20" />
           <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-bg via-bg/85 to-transparent" />
           <SubmitButton
-            className="fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full bg-primary px-8 py-3.5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg hover:bg-primary-hover disabled:opacity-50"
+            className="snow-cap snow-cap-wide fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full bg-primary px-8 py-3.5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg hover:bg-primary-hover disabled:opacity-50"
             disabled={!canSubmit}
             pendingText={t("common.adding")}
           >
