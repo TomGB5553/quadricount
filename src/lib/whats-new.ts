@@ -35,6 +35,24 @@ export type Announcement = {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "amount-calculator",
+    status: "draft",
+    publishedAt: "2026-12-25T00:00:00Z", // set to the real time when going live
+    slides: [
+      {
+        title: { en: "Quick sums", fr: "Calculs rapides" },
+        demo: "calc",
+        steps: [
+          { en: "Tap +", fr: "Appuie sur +" },
+          { en: "Type 20, then tap +", fr: "Tape 20, puis +" },
+          { en: "Type 30, then tap =", fr: "Tape 30, puis =" },
+          { en: "The total fills itself in", fr: "Le total se calcule tout seul" },
+        ],
+        cta: { href: "/groups/{group}/expenses/new" },
+      },
+    ],
+  },
+  {
     id: "gifts-and-recurring",
     status: "live",
     publishedAt: "2026-12-17T14:15:00Z",

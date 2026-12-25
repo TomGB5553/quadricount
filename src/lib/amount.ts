@@ -17,6 +17,33 @@ export function parseAmount(raw: string): number {
   return Number(s);
 }
 
+const OPERATOR = /[+\-−–*×x/÷]/i;
+
+// Does the text contain a calculation ("20+30") rather than a plain amount?
+export function isCalculation(raw: string): boolean {
+  return OPERATOR.test(raw);
+}
+
+// Like parseAmount, but also works out sums typed in the field: "20+30" -> 50,
+// "10+5×2" -> 20 (× and ÷ go first). An unfinished "20+" counts as 20, so the
+// total stays right while typing. Returns NaN when it can't be worked out.
+export function calcAmount(raw: string): number {
+  const s = raw.replace(/[−–]/g, "-").replace(/[×x]/gi, "*").replace(/÷/g, "/");
+  const parts = s.replace(/[\s+\-*/]+$/, "").split(/([+\-*/])/);
+  let sum = 0;
+  let term = parseAmount(parts[0]);
+  for (let i = 1; i < parts.length; i += 2) {
+    const n = parseAmount(parts[i + 1]);
+    if (parts[i] === "*") term *= n;
+    else if (parts[i] === "/") term /= n;
+    else {
+      sum += term;
+      term = parts[i] === "-" ? -n : n;
+    }
+  }
+  return sum + term;
+}
+
 // Amount -> integer minor units (cents). Invalid -> NaN.
 export function parseMinor(raw: string): number {
   const n = parseAmount(raw);

@@ -10,7 +10,7 @@ import { useLocale, useT } from "@/lib/i18n/client";
 // To add a demo: write a function returning Frame[], register it in DEMOS,
 // and give the slide one caption per frame in src/lib/whats-new.ts.
 
-export type DemoId = "gift" | "recurring";
+export type DemoId = "gift" | "recurring" | "calc";
 
 type Frame = {
   screen: ReactNode;
@@ -310,4 +310,42 @@ function useRecurringFrames(): Frame[] {
   ];
 }
 
-const DEMOS: Record<DemoId, () => Frame[]> = { gift: useGiftFrames, recurring: useRecurringFrames };
+function useCalcFrames(): Frame[] {
+  const t = useT();
+  const form = (amount: string, done?: boolean) => (
+    <div className="h-full">
+      <Tabs active={0} />
+      <div className="mx-2.5 flex flex-col gap-2">
+        <Field label={t("expForm.whatFor")} value="Restaurant" />
+        <div className="flex gap-1.5">
+          <div className="flex-1"><Field label={t("expForm.amount")} value={done ? `${amount} ✓` : amount} strong /></div>
+          <div className="w-16"><Field label={t("expForm.currency")} value="EUR" /></div>
+        </div>
+        <div className="flex gap-1">
+          {["+", "−", "×", "÷", "="].map((op) => (
+            <span
+              key={op}
+              className={`flex-1 rounded-md py-1 text-center text-[13px] font-bold ${
+                op === "=" ? "bg-primary/15 text-primary" : "bg-surface-2"
+              }`}
+            >
+              {op}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+  return [
+    { screen: <GroupScreen />, tap: [50, 84] },
+    { screen: form("20"), tap: [12, 74] },
+    { screen: form("20+30"), tap: [88, 74] },
+    { screen: form("50", true) },
+  ];
+}
+
+const DEMOS: Record<DemoId, () => Frame[]> = {
+  gift: useGiftFrames,
+  recurring: useRecurringFrames,
+  calc: useCalcFrames,
+};

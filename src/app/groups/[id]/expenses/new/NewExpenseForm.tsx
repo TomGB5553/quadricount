@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { formatMoney } from "@/lib/money";
 import { CURRENCIES } from "@/lib/currencies";
 import SubmitButton from "@/components/SubmitButton";
@@ -18,7 +18,7 @@ import { useT } from "@/lib/i18n/client";
 import type { TFn } from "@/lib/i18n/core";
 import { createExpense, updateExpense } from "../../../actions";
 import { isAlcohol } from "@/lib/alcohol";
-import { localToday, parseAmount, parseMinor } from "@/lib/amount";
+import { calcAmount, isCalculation, localToday, parseAmount, parseMinor } from "@/lib/amount";
 import { CATEGORIES, guessCategory, isCategory, type CategoryKey } from "@/lib/categories";
 
 type Member = { id: string; display_name: string };
@@ -67,6 +67,42 @@ const methodLabel = (t: TFn, m: Method) =>
         ? t("expForm.methodShares")
         : t("expForm.methodEqual");
 
+// Phone number pads have no + or ×, so the amount field brings its own keys.
+const CALC_KEYS = [
+  { op: "+", label: "expForm.calcPlus" },
+  { op: "−", label: "expForm.calcMinus" },
+  { op: "×", label: "expForm.calcTimes" },
+  { op: "÷", label: "expForm.calcDivide" },
+  { op: "=", label: "expForm.calcEquals" },
+] as const;
+
+// "20+30" -> "50". Plain amounts, and sums that don't give a positive result,
+// are left exactly as typed.
+function resolveCalc(raw: string): string {
+  if (!isCalculation(raw)) return raw;
+  const minor = Math.round(calcAmount(raw) * 100);
+  if (!Number.isFinite(minor) || minor <= 0) return raw;
+  return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2);
+}
+
+// The keyboard's Next / Enter key jumps to the next box you can type in,
+// skipping menus, buttons and locked fields. In the last box it keeps its
+// normal behaviour (submit).
+function focusNextField(e: React.KeyboardEvent<HTMLFormElement>) {
+  if (e.key !== "Enter" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+  const typable = Array.from(
+    e.currentTarget.querySelectorAll<HTMLInputElement>(
+      'input:not([type]), input[type="text"]',
+    ),
+  ).filter((el) => !el.readOnly && !el.disabled);
+  const at = typable.indexOf(e.target as HTMLInputElement);
+  const next = typable[at + 1];
+  if (at === -1 || !next) return;
+  e.preventDefault();
+  next.focus();
+  next.select();
+}
+
 export default function NewExpenseForm({
   groupId,
   currency,
@@ -95,6 +131,18 @@ export default function NewExpenseForm({
   const [description, setDescription] = useState(initial?.description ?? "");
   const [spentAt, setSpentAt] = useState(initial?.spentAt ?? today);
   const [amount, setAmount] = useState(initial?.amount ?? "");
+  // The + − × ÷ = keys appear on first use of the field, then stay put: hiding
+  // them on blur would move the buttons below just as they're being tapped.
+  const [calcOpen, setCalcOpen] = useState(false);
+  const amountRef = useRef<HTMLInputElement>(null);
+  const pressCalcKey = (op: string) => {
+    amountRef.current?.focus();
+    setAmount((a) => {
+      if (op === "=") return resolveCalc(a);
+      const typed = a.replace(/[\s+\-−–*×x/÷]+$/i, "");
+      return typed && typed + op;
+    });
+  };
   const [currencyCode, setCurrencyCode] = useState(initial?.currency ?? currency);
 
   // Category: a manual pick wins; otherwise follow the keyword guess as you type.
@@ -288,7 +336,7 @@ export default function NewExpenseForm({
     : 0;
   const receiptSplitValid = receiptActive && unassignedItems === 0;
 
-  const totalMinor = toMinor(amount);
+  const totalMinor = toMinor(resolveCalc(amount));
   const fmt = (minor: number) => formatMoney(minor, currencyCode);
 
   // ---- payment ----
@@ -524,6 +572,7 @@ export default function NewExpenseForm({
   return (
     <form
       action={isEdit ? updateExpense : createExpense}
+      onKeyDown={focusNextField}
       className="flex flex-col gap-4"
     >
       <input type="hidden" name="groupId" value={groupId} />
@@ -590,11 +639,23 @@ export default function NewExpenseForm({
           <label className="flex flex-1 flex-col gap-1 text-sm font-medium">
             {t("expForm.amount")}
             <input
-              name="amount"
+              ref={amountRef}
               required
               inputMode="decimal"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setAmount(v.endsWith("=") ? resolveCalc(v.slice(0, -1)) : v);
+              }}
+              onFocus={() => setCalcOpen(true)}
+              onBlur={() => setAmount(resolveCalc)}
+              onKeyDown={(e) => {
+                // Enter works the sum out first, instead of submitting
+                if (e.key === "Enter" && resolveCalc(amount) !== amount) {
+                  e.preventDefault();
+                  setAmount(resolveCalc);
+                }
+              }}
               placeholder="0.00"
               readOnly={receiptActive}
               title={receiptActive ? t("expForm.amountLocked") : undefined}
@@ -617,6 +678,35 @@ export default function NewExpenseForm({
             </select>
           </label>
         </div>
+
+        {/* What gets saved: the result, even if the sum is still on screen */}
+        <input
+          type="hidden"
+          name="amount"
+          value={totalMinor > 0 ? (totalMinor / 100).toFixed(2) : amount}
+        />
+
+        {calcOpen && !receiptActive && (
+          <div role="group" aria-label={t("expForm.calcLabel")} className="flex gap-1.5">
+            {CALC_KEYS.map(({ op, label }) => (
+              <button
+                key={op}
+                type="button"
+                aria-label={t(label)}
+                // keep the keyboard open and the cursor in the amount
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pressCalcKey(op)}
+                className={`h-10 flex-1 rounded-xl text-lg font-bold ${
+                  op === "="
+                    ? "bg-primary/15 text-primary"
+                    : "bg-surface-2 text-ink"
+                }`}
+              >
+                {op}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
@@ -1019,7 +1109,7 @@ export default function NewExpenseForm({
           <div className="h-20" />
           <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-bg via-bg/85 to-transparent" />
           <SubmitButton
-            className="snow-cap snow-cap-wide fixed bottom-6 left-1/2 z-20 -translate-x-1/2 rounded-full bg-primary px-8 py-3.5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg hover:bg-primary-hover disabled:opacity-50"
+            className="snow-cap snow-cap-wide fixed bottom-6 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-8 py-3.5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg hover:bg-primary-hover disabled:opacity-50"
             disabled={!canSubmit}
             pendingText={t("common.adding")}
           >
