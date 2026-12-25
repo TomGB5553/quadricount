@@ -8,6 +8,7 @@ import { I18nProvider } from "@/lib/i18n/client";
 import { getLocale } from "@/lib/i18n/server";
 import { preload } from "react-dom";
 import { MASCOT_POSES } from "@/lib/mascot";
+import { isWinterSeason } from "@/lib/season";
 
 const appFont = Nunito({
   variable: "--font-app",
@@ -26,12 +27,14 @@ export const viewport: Viewport = { viewportFit: "cover" };
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   // fetch the loading-screen mascot early so it shows instantly later
-  for (const src of MASCOT_POSES) preload(src, { as: "image", fetchPriority: "low" });
+  for (const { src } of MASCOT_POSES) preload(src, { as: "image", fetchPriority: "low" });
+  // "winter" lets globals.css theme the whole app (colours, mountains, snowy buttons)
+  const winter = isWinterSeason();
   return (
-    <html lang={locale} className={`${appFont.variable} h-full antialiased`}>
+    <html lang={locale} className={`${appFont.variable} ${winter ? "winter " : ""}h-full antialiased`}>
       <body className="flex min-h-full flex-col bg-bg text-ink">
         <I18nProvider locale={locale}>
-          <Snowfall />
+          {winter && <Snowfall />}
           <Header />
           <div className="flex flex-1 flex-col">{children}</div>
           <WhatsNew />

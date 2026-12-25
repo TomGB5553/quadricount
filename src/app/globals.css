@@ -219,7 +219,7 @@ summary {
   .mascot-loader, .mascot-bob, .mascot-dots span { animation: none; }
 }
 
-/* ---------- Holiday season (snow + countdown card) ---------- */
+/* ---------- Snow burst on the home page (Snowfall.tsx) ---------- */
 .snowfall {
   position: fixed;
   inset: 0;
@@ -249,35 +249,52 @@ summary {
   .snowfall { display: none; }
 }
 
-/* Everything below only applies when Snowfall.tsx puts "xmas" on <html>. */
-.xmas-only { display: none !important; }
-html.xmas .xmas-only { display: block !important; }
-html.xmas .no-xmas { display: none !important; }
-
-/* Festive background: wide, very faint candy-cane diagonals (red, then a
-   thinner green line) with a warm glow in two corners. Low contrast on purpose
-   so it sets the mood without pulling the eye. */
-html.xmas body {
-  background-color: var(--bg);
-  background-image:
-    repeating-linear-gradient(
-      135deg,
-      rgb(198 47 59 / 0.05) 0 28px,
-      transparent 28px 46px,
-      rgb(30 122 81 / 0.04) 46px 54px,
-      transparent 54px 110px
-    ),
-    radial-gradient(ellipse 70% 45% at 0% 0%, rgb(198 47 59 / 0.08), transparent 70%),
-    radial-gradient(ellipse 70% 45% at 100% 100%, rgb(30 122 81 / 0.08), transparent 70%);
-  background-attachment: fixed, fixed, fixed;
+/* ---------- Winter (ski) theme: only when layout.tsx puts "winter" on <html> ----------
+   Colours come from the Jean Claude ski drawings: navy ink, ice-blue snow. */
+html.winter {
+  --bg: #edf4f9;
+  --surface-2: #f1f6fa;
+  --ink: #1b3547;
+  --muted: #4b6171;
+  --line: #d3e0ea;
+  --slope: #ffffff;
+  --slope-line: #b9cfe0;
+  --fir: #7fa3b4;
+}
+@media (prefers-color-scheme: dark) {
+  html.winter {
+    --bg: #0f1b26;
+    --surface: #1a2935;
+    --surface-2: #223441;
+    --ink: #e8f0f6;
+    --muted: #a3b6c4;
+    --line: #2c4152;
+    --primary-ink: #14202b;
+    --slope: #2c4456;
+    --slope-line: #46647a;
+    --fir: #1d3444;
+  }
+}
+/* Mountains along the bottom of the screen. A fixed layer rather than
+   background-attachment: fixed, which iPhones ignore. */
+html.winter body::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: min(52vh, 460px);
+  z-index: -1;
+  background: url("/ski/range.svg") center bottom / cover no-repeat;
+  pointer-events: none;
+}
+@media (prefers-color-scheme: dark) {
+  html.winter body::before { background-image: url("/ski/range-night.svg"); }
 }
 
 /* A soft pile of snow resting on top of a button or card */
-html.xmas .snow-cap,
-html.xmas .xmas-snowtop { overflow: visible; }
+html.winter .snow-cap { overflow: visible; }
 /* Snow cap: an SVG pile of lumpy, shaded snow with highlights, icy specks
    and drips, with a drop shadow so it reads on any button. */
-html.xmas .snow-cap::before {
+html.winter .snow-cap::before {
   content: "";
   position: absolute;
   top: -8px;
@@ -290,151 +307,11 @@ html.xmas .snow-cap::before {
   z-index: 1;
 }
 /* Wider pile (more lumps) for pill-shaped buttons like "Ajouter" */
-html.xmas .snow-cap-wide::before {
+html.winter .snow-cap-wide::before {
   top: -11px;
   height: 24px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 24' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.55' stop-color='%23f3f7fc'/%3E%3Cstop offset='1' stop-color='%23bccfe5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M5 16C2 11 8 7 13 9C15 4 23 3 27 7C30 2 40 2 43 7C47 3 55 3 59 8C63 2 73 2 76 7C80 3 89 4 92 8C96 4 105 5 106 10C112 9 118 13 115 17C116 20 113 21 111.5 19.5C111 23 106.5 23 106.5 19.5C100 21 94 20.5 89 19.5C88.5 23 84.5 23 84.5 19.5C77 21 70 20.5 64 19.5C63.5 23.5 59 23.5 59 19.5C52 21 45 20.5 38 19.5C37.5 23 33.5 23 33.5 19.5C27 21 20 20.5 15 19.5C14.5 22.5 10.5 22.5 11 18.5C7.5 19.5 4 18.5 5 16Z' fill='url%28%23g%29' stroke='%23a9bfda' stroke-width='.7'/%3E%3Cg fill='%23fff' opacity='.95'%3E%3Cellipse cx='20' cy='7.5' rx='4' ry='1.3'/%3E%3Cellipse cx='36' cy='5' rx='4' ry='1.3'/%3E%3Cellipse cx='52' cy='6' rx='4' ry='1.3'/%3E%3Cellipse cx='68' cy='5' rx='4' ry='1.3'/%3E%3Cellipse cx='84' cy='6' rx='4' ry='1.3'/%3E%3Cellipse cx='99' cy='7.5' rx='3.5' ry='1.2'/%3E%3C/g%3E%3Cg fill='%239db6d6'%3E%3Ccircle cx='14' cy='14' r='.6'/%3E%3Ccircle cx='29' cy='12' r='.5'/%3E%3Ccircle cx='45' cy='15' r='.6'/%3E%3Ccircle cx='61' cy='13' r='.5'/%3E%3Ccircle cx='76' cy='15' r='.6'/%3E%3Ccircle cx='92' cy='12.5' r='.5'/%3E%3Ccircle cx='105' cy='15' r='.5'/%3E%3C/g%3E%3C/svg%3E");
 }
-/* Same snow, repeated along the top edge of a card */
-html.xmas .xmas-snowtop::before {
-  content: "";
-  position: absolute;
-  top: -6px;
-  left: 0;
-  right: 0;
-  height: 20px;
-  border-radius: 1rem 1rem 0 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 20' width='60' height='20'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.5' stop-color='%23f3f7fc'/%3E%3Cstop offset='1' stop-color='%23bccfe5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H60V10C57 13 53 12 51 11C50 16 45 16 45 11.5C41 14 34 13.5 31 12C30.5 18 25.5 18 25.5 12.5C20 14.5 14 13 11 11.5C10.5 15 6.5 15 6.5 11.5C4 12 2 11.5 0 10Z' fill='url%28%23g%29'/%3E%3Cpath d='M60 10C57 13 53 12 51 11C50 16 45 16 45 11.5C41 14 34 13.5 31 12C30.5 18 25.5 18 25.5 12.5C20 14.5 14 13 11 11.5C10.5 15 6.5 15 6.5 11.5C4 12 2 11.5 0 10' fill='none' stroke='%23a9bfda' stroke-width='.7'/%3E%3Cg fill='%239db6d6'%3E%3Ccircle cx='9' cy='7' r='.6'/%3E%3Ccircle cx='22' cy='9' r='.5'/%3E%3Ccircle cx='38' cy='6' r='.6'/%3E%3Ccircle cx='49' cy='8.5' r='.5'/%3E%3Ccircle cx='28' cy='14' r='.45'/%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Cellipse cx='16' cy='3' rx='4' ry='1.2'/%3E%3Cellipse cx='43' cy='2.5' rx='4' ry='1.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 60px 20px repeat-x;
-  filter: drop-shadow(0 2px 1.5px rgb(40 60 90 / 0.25));
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* Balance card: plain tinted background */
-.xmas-balance-pos { background: var(--pos-bg); }
-.xmas-balance-neg { background: var(--neg-bg); }
-
-/* The hanging Christmas bauble that holds the amount */
-.bauble-string {
-  width: 2px;
-  height: 10px;
-  background: #b08a3c;
-}
-.bauble-cap {
-  width: 18px;
-  height: 9px;
-  border-radius: 3px 3px 2px 2px;
-  background: linear-gradient(90deg, #a07b2c, #f1d27a, #a07b2c);
-  margin-bottom: -3px;
-  position: relative;
-  z-index: 1;
-}
-.bauble {
-  width: 5.25rem;
-  height: 5.25rem;
-  border-radius: 999px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  color: #fff;
-  padding: 0 0.6rem;
-  position: relative;
-  box-shadow: inset -6px -9px 16px rgb(0 0 0 / 0.25), 0 4px 10px rgb(0 0 0 / 0.18);
-  animation: bauble-swing 4s ease-in-out infinite alternate;
-  transform-origin: 50% -18px;
-}
-/* shine + gold band */
-.bauble::before {
-  content: "";
-  position: absolute;
-  top: 14%;
-  left: 20%;
-  width: 26%;
-  height: 18%;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.45);
-  transform: rotate(-30deg);
-}
-.bauble::after {
-  content: "";
-  position: absolute;
-  inset: 74% 10% auto;
-  height: 3px;
-  border-radius: 999px;
-  background: #f1d27a;
-  opacity: 0.85;
-}
-.bauble-pos { background: radial-gradient(circle at 35% 30%, #45b07f, #1e7a51 60%, #135438); }
-.bauble-neg { background: radial-gradient(circle at 35% 30%, #e8655b, #c0392f 60%, #86231c); }
-@keyframes bauble-swing {
-  from { transform: rotate(-3deg); }
-  to { transform: rotate(3deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .bauble { animation: none; }
-}
-
-/* Gingerbread home button: just a warm cookie tint, no extra decoration */
-html.xmas .home-btn {
-  background: #f7e7d6;
-  border-color: #e6c7a6;
-  color: #7a4520;
-}
-html.xmas .home-btn:hover { background: #f2dcc5; }
-
-/* Snowy ground along the bottom of the balance card: a soft, shaded drift
-   with a few sparkles that Jean Claude stands in. */
-.snow-ground {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 30px;
-  z-index: 3;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30' width='120' height='30' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.45' stop-color='%23f4f8fc'/%3E%3Cstop offset='1' stop-color='%23dce7f3'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 30V14C8 6 18 7 26 12C34 4 48 3 58 11C66 6 76 6 84 12C92 5 106 5 114 11C117 12 119 13 120 14V30Z' fill='url%28%23g%29' stroke='%23b5c8df' stroke-width='.8'/%3E%3Cg fill='%23fff'%3E%3Cellipse cx='16' cy='10.5' rx='6' ry='1.5'/%3E%3Cellipse cx='46' cy='7.5' rx='7' ry='1.6'/%3E%3Cellipse cx='77' cy='9' rx='5' ry='1.4'/%3E%3Cellipse cx='104' cy='8.5' rx='6' ry='1.5'/%3E%3C/g%3E%3Cg fill='%239db6d6'%3E%3Ccircle cx='10' cy='19' r='.7'/%3E%3Ccircle cx='31' cy='22' r='.6'/%3E%3Ccircle cx='52' cy='17' r='.7'/%3E%3Ccircle cx='69' cy='23' r='.6'/%3E%3Ccircle cx='90' cy='18' r='.7'/%3E%3Ccircle cx='111' cy='22' r='.6'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-  filter: drop-shadow(0 -1px 2px rgb(60 85 120 / 0.25));
-  pointer-events: none;
-}
-
-/* Christmas train easter egg (bottom of the home page) */
-.train-climb {
-  animation: train-climb 7s infinite;
-}
-@keyframes train-climb {
-  0% { transform: translate(0, 0); animation-timing-function: cubic-bezier(0.3, 0.6, 0.5, 1); }
-  45% { transform: translate(var(--tx), var(--ty)); }
-  /* hesitates at today's mark... */
-  52% { transform: translate(calc(var(--tx) * 1.02), calc(var(--ty) * 1.02)); }
-  58% { transform: translate(var(--tx), var(--ty)); animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
-  /* ...and rolls back down */
-  85% { transform: translate(0, 0); }
-  90% { transform: translate(-3px, 1px); }
-  100% { transform: translate(0, 0); }
-}
-.train-wobble { animation: train-wobble 0.35s ease-in-out infinite alternate; }
-@keyframes train-wobble {
-  from { transform: translateY(0); }
-  to { transform: translateY(-0.6px); }
-}
-.train-puff { animation: train-puff 1.4s ease-out infinite; opacity: 0; }
-.train-puff-2 { animation-delay: 0.7s; }
-@keyframes train-puff {
-  0% { opacity: 0.9; transform: translate(0, 0) scale(0.6); }
-  100% { opacity: 0; transform: translate(-8px, -10px) scale(1.6); }
-}
-.train-puff, .train-wobble, .train-star-shine { transform-box: fill-box; transform-origin: center; }
-.train-star-shine { animation: train-star 1.2s ease-in-out infinite alternate; }
-@keyframes train-star {
-  from { transform: scale(1); filter: drop-shadow(0 0 0 #f5c542); }
-  to { transform: scale(1.25); filter: drop-shadow(0 0 3px #f5c542); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .train-climb { animation: none; transform: translate(var(--tx), var(--ty)); }
-  .train-wobble, .train-puff, .train-star-shine { animation: none; }
-}
-
 /* Swipe-between-tabs cue card (GroupTabs > SwipeCue). */
 @keyframes swipe-cue-track {
   0%, 25% { transform: none; }
@@ -455,7 +332,7 @@ html.xmas .home-btn:hover { background: #f2dcc5; }
   .swipe-cue-track, .swipe-cue-finger, .tab-in-next, .tab-in-prev { animation: none; }
 }
 
-/* Flip card (balance card ⇄ Christmas train) */
+/* Flip card (ski banner ⇄ piste map) */
 .flip { perspective: 1000px; }
 .flip-inner {
   display: grid;
@@ -475,7 +352,158 @@ html.xmas .home-btn:hover { background: #f2dcc5; }
 .flip-back { transform: rotateY(180deg); }
 .flip-inner:not(.is-flipped) .flip-back,
 .flip-inner.is-flipped .flip-face:not(.flip-back) { visibility: hidden; }
-.train-card { background: linear-gradient(#eaf2fb, #f8fbfe); }
 @media (prefers-reduced-motion: reduce) {
   .flip-inner, .flip-face { transition: none; }
+}
+
+/* ---------- Ski banner (home page balance card) ---------- */
+/* Piste arrow sign: green = money coming to you, red = money going out */
+.piste-sign {
+  color: #fff;
+  background: #fff;
+  padding: 3px;
+  clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%);
+}
+.piste-sign > div {
+  padding: 0.4rem 1.7rem 0.45rem 0.8rem;
+  clip-path: inherit;
+}
+.piste-sign.is-left { clip-path: polygon(20px 0, 100% 0, 100% 100%, 20px 100%, 0 50%); }
+.piste-sign.is-left > div { padding: 0.4rem 0.8rem 0.45rem 1.7rem; }
+.piste-pole {
+  background: linear-gradient(90deg, #8a5a33, #c08a55 45%, #7a4b28);
+}
+.piste-plank {
+  background: linear-gradient(#c08a55, #a87042);
+  color: #2d190c;
+  border: 1.5px solid #6e4323;
+}
+/* Jean Claude arrives once when the page opens */
+.ski-enter { animation: ski-enter 0.9s cubic-bezier(0.15, 0.75, 0.25, 1) both; }
+.ski-enter-left { animation-name: ski-enter-left; }
+@keyframes ski-enter { from { transform: translate(-190px, -34px) rotate(5deg); } }
+@keyframes ski-enter-left { from { transform: translate(200px, -50px) rotate(-5deg); } }
+.car-bounce { animation: car-bounce 0.45s ease-in-out infinite alternate; }
+@keyframes car-bounce { to { transform: translateY(-1.5px); } }
+.car-wheel { animation: car-wheel 0.7s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes car-wheel { to { transform: rotate(360deg); } }
+.road-dash { animation: road-dash 0.8s linear infinite; }
+@keyframes road-dash { to { stroke-dashoffset: 28; } }
+.firework { animation: firework 2.6s ease-out infinite both; transform-box: fill-box; transform-origin: center; }
+@keyframes firework {
+  0% { transform: scale(0.1); opacity: 0; }
+  15% { opacity: 1; }
+  50% { transform: scale(1); opacity: 1; }
+  80%, 100% { transform: scale(1.12); opacity: 0; }
+}
+
+/* New Year's Eve party */
+.party-light { animation: party-light 1.5s ease-in-out infinite; }
+@keyframes party-light { 50% { opacity: 0.45; } }
+.party-confetti { animation: party-confetti 4.5s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes party-confetti {
+  from { transform: translateY(0) rotate(0); }
+  to { transform: translate(-14px, 205px) rotate(540deg); }
+}
+.party-cork { animation: party-cork 3.4s cubic-bezier(0.1, 0.7, 0.4, 1) infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes party-cork {
+  0%, 30% { transform: translateY(2px); opacity: 1; }
+  34% { transform: translateY(-4px); }
+  75% { transform: translate(-22px, -84px) rotate(-320deg); opacity: 1; }
+  85%, 100% { transform: translate(-24px, -92px) rotate(-360deg); opacity: 0; }
+}
+.party-fizz { animation: party-fizz 3.4s linear infinite; }
+@keyframes party-fizz { 0%, 32% { opacity: 0; } 36%, 70% { opacity: 1; } 80%, 100% { opacity: 0; } }
+
+/* ---------- Ski loading screens (MascotLoader.tsx) ---------- */
+.ski-stage {
+  position: relative;
+  width: 100%;
+  height: 20rem;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(#000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(#000 88%, transparent);
+  mask-composite: intersect;
+}
+/* The piste: tilted, everything on it slides uphill past him */
+.piste { position: absolute; inset: 0 -20%; transform: rotate(9deg); }
+.piste.is-left { transform: scaleX(-1) rotate(9deg); }
+.piste-snow {
+  position: absolute;
+  inset: 72% 0 -40%;
+  background: linear-gradient(var(--slope), transparent 75%);
+  border-top: 2px solid var(--slope-line);
+}
+.piste-firs {
+  position: absolute;
+  left: 0;
+  right: -240px;
+  bottom: 28%;
+  height: 96px;
+  color: var(--fir);
+  animation: piste-pass 1.9s linear infinite;
+}
+.piste-tracks {
+  position: absolute;
+  left: 0;
+  right: -240px;
+  top: 78%;
+  height: 60px;
+  color: var(--slope-line);
+  animation: piste-pass 0.75s linear infinite;
+}
+@keyframes piste-pass { to { transform: translateX(-240px); } }
+.ski-carve { animation: ski-carve 1.5s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes ski-carve {
+  0% { transform: translate(-12px, -5px) rotate(-3.5deg); }
+  50% { transform: translate(0, 2px) rotate(0deg); }
+  100% { transform: translate(12px, -1px) rotate(3.5deg); }
+}
+.ski-spray span {
+  position: absolute;
+  border-radius: 999px;
+  background: var(--slope);
+  border: 1px solid var(--slope-line);
+  animation: ski-spray 0.7s ease-out infinite;
+}
+@keyframes ski-spray {
+  from { transform: none; opacity: 1; }
+  to { transform: translate(-64px, -34px) scale(0.4); opacity: 0; }
+}
+.lift-sway { animation: lift-sway 2.2s ease-in-out infinite alternate; transform-origin: 31% 0; }
+@keyframes lift-sway { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+/* he goes up to the right, so the pylons and firs slide down to the left */
+.lift-pylon { animation: lift-pass 3.4s linear infinite; }
+@keyframes lift-pass { from { transform: translateX(110%); } to { transform: translateX(-60%); } }
+.lift-firs { animation: piste-pass 5s linear infinite; }
+.cosy-breathe { animation: cosy-breathe 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes cosy-breathe { 50% { transform: scale(1.012, 0.985); } }
+.cosy-steam path { animation: cosy-steam 2.4s ease-out infinite both; }
+.cosy-steam path:nth-child(2) { animation-delay: 0.8s; }
+.cosy-steam path:nth-child(3) { animation-delay: 1.6s; }
+@keyframes cosy-steam {
+  0% { transform: translateY(8px); opacity: 0; }
+  35% { opacity: 0.9; }
+  100% { transform: translateY(-18px); opacity: 0; }
+}
+.cosy-glow {
+  position: absolute;
+  width: 9rem;
+  height: 9rem;
+  margin: -4.5rem 0 0 -4.5rem;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(255 176 66 / 0.6), transparent 68%);
+  animation: cosy-glow 1.7s ease-in-out infinite;
+}
+@keyframes cosy-glow {
+  0%, 100% { opacity: 0.55; transform: scale(0.95); }
+  30% { opacity: 1; transform: scale(1.08); }
+  55% { opacity: 0.7; transform: scale(1); }
+  75% { opacity: 0.95; transform: scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .party-light, .party-confetti, .party-cork, .party-fizz, .ski-enter, .car-bounce, .car-wheel, .road-dash, .firework, .piste-firs, .piste-tracks,
+  .ski-carve, .ski-spray span, .lift-sway, .lift-pylon, .lift-firs, .cosy-breathe,
+  .cosy-steam path, .cosy-glow { animation: none; }
 }

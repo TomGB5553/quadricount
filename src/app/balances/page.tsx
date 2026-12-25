@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import GroupsHeader from "./GroupsHeader";
-import ChristmasTrain from "@/components/ChristmasTrain";
-import XmasFlip from "@/components/XmasFlip";
+import SkiBanner from "@/components/SkiBanner";
+import { isWinterSeason, skiTripDay } from "@/lib/season";
 import { requireUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import { computeGroupBalances, settleUp } from "@/lib/balances";
@@ -17,7 +17,7 @@ import { daysSince, dismissalResets, lastActivity, shouldSuggestArchive } from "
 // "Overall" balance across every group the user belongs to, converted to their
 // preferred currency. Members are matched across groups by account (user_id),
 // so a counterparty only aggregates when they have an account in each group.
-export default async function BalancesPage() {
+export default async function BalancesPage({ searchParams }: PageProps<"/balances">) {
   const user = await requireUser();
   const supabase = await createClient();
   const t = await getT();
@@ -186,29 +186,40 @@ export default async function BalancesPage() {
     people.length === 0 &&
     perGroup.every((r) => r.myNet === 0);
 
+  // Winter theme: the ski banner replaces the balance card. ?ski=1…8 previews a
+  // day of the ski week, ?ski=0 the day before, ?ski=9 the time after.
+  const winter = isWinterSeason();
+  const { ski } = await searchParams;
+  const skiDay = typeof ski === "string" && /^\d$/.test(ski) ? Number(ski) : skiTripDay();
+
   const tone = (n: number) =>
     n > 0 ? "text-pos" : n < 0 ? "text-neg" : "text-muted";
 
   return (
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-6 p-5">
-      {allSettled && (
+      {winter && perGroup.length > 0 && (
+        <SkiBanner
+          day={skiDay}
+          balance={overall > 0 ? "owed" : overall < 0 ? "owe" : "settled"}
+          label={
+            overall > 0 ? t("home.owed") : overall < 0 ? t("home.owe") : t("overall.settledUp")
+          }
+          amount={overall !== 0 ? formatMoney(Math.abs(overall), pc) : undefined}
+          t={t}
+        />
+      )}
+
+      {!winter && allSettled && (
         // Jean Claude celebrates when nobody owes anybody. The picture has a
         // transparent background, so it sits on the themed card in both modes.
-        <section className="xmas-snowtop relative flex flex-col items-center gap-1 rounded-2xl bg-pos-bg px-5 pb-5 pt-3 text-center shadow-sm ring-1 ring-pos/25">
+        <section className="flex flex-col items-center gap-1 rounded-2xl bg-pos-bg px-5 pb-5 pt-3 text-center shadow-sm ring-1 ring-pos/25">
           <Image
             src="/jean-claude-all-settled.png"
             alt="Jean Claude"
             width={800}
             height={780}
             priority
-            className="no-xmas h-auto w-56 max-w-full"
-          />
-          <Image
-            src="/jean-claude-xmas-settled.png"
-            alt="Jean Claude"
-            width={738}
-            height={682}
-            className="xmas-only h-auto w-56 max-w-full"
+            className="h-auto w-56 max-w-full"
           />
           <span className="text-2xl font-extrabold tracking-tight text-pos">
             {t("overall.settledUp")}
@@ -216,50 +227,9 @@ export default async function BalancesPage() {
         </section>
       )}
 
-      {perGroup.length > 0 && !allSettled && overall !== 0 && (
-        // Holiday version (shown only when <html> has the "xmas" class):
-        // Santa Jean Claude standing in the snow, the amount in a bauble hanging
-        // from the top edge of the card.
-        <XmasFlip back={<ChristmasTrain />}>
+      {!winter && perGroup.length > 0 && !allSettled && (
         <section
-          className={`xmas-balance relative h-full overflow-hidden rounded-2xl shadow-sm ring-1 ${
-            overall > 0 ? "xmas-balance-pos ring-pos/30" : "xmas-balance-neg ring-neg/30"
-          }`}
-        >
-          <div className="relative flex items-end gap-2 pb-4 pl-2 pr-3">
-            <Image
-              src={overall > 0 ? "/jean-claude-xmas-owed.png" : "/jean-claude-xmas-owe.png"}
-              alt=""
-              width={715}
-              height={680}
-              className="relative z-[2] -mb-5 mt-3 h-auto w-[5.5rem] shrink-0"
-            />
-            <div className="relative z-[4] flex min-w-0 flex-1 flex-col self-center">
-              <span className={`text-lg font-extrabold leading-tight ${tone(overall)}`}>
-                {overall > 0 ? t("home.owed") : t("home.owe")}
-              </span>
-              <span className="text-xs font-semibold text-muted">
-                {overall > 0 ? t("holiday.owedHint") : t("holiday.oweHint")}
-              </span>
-            </div>
-            <div className="relative z-[4] flex shrink-0 flex-col items-center self-start pb-3">
-              <span className="bauble-string" aria-hidden />
-              <span className="bauble-cap" aria-hidden />
-              <div className={`bauble ${overall > 0 ? "bauble-pos" : "bauble-neg"}`}>
-                <span className="relative text-base font-extrabold leading-none tracking-tight">
-                  {formatMoney(Math.abs(overall), pc)}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="snow-ground" aria-hidden />
-        </section>
-        </XmasFlip>
-      )}
-
-      {perGroup.length > 0 && !allSettled && (
-        <section
-          className={`${overall !== 0 ? "no-xmas" : ""} flex items-center justify-between gap-3 rounded-2xl p-5 shadow-sm ring-1 ${
+          className={`flex items-center justify-between gap-3 rounded-2xl p-5 shadow-sm ring-1 ${
             overall > 0
               ? "bg-pos-bg ring-pos/25"
               : overall < 0

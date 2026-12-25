@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
 import LangToggle from "./LangToggle";
+import { isWinterSeason } from "@/lib/season";
 
 // Thin top bar, shown only when signed in.
 export default async function Header() {
@@ -26,31 +27,32 @@ export default async function Header() {
             href="/balances"
             data-tap
             aria-label={t("nav.home")}
-            className="home-btn flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-2.5 py-1 font-semibold text-ink transition-colors hover:bg-surface-2 active:bg-surface-2"
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-line px-2.5 py-1 font-semibold text-ink transition-colors hover:bg-surface-2 active:bg-surface-2"
           >
-            {/* Gingerbread house, holiday season only */}
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="xmas-only -my-1">
-              <path d="M12 3 3 10.5h2.5V21h13V10.5H21z" fill="#b8733a" />
-              {/* snowy roof: brown outline under white so it shows on the beige button */}
-              <path d="M2.5 11 12 3l9.5 8" fill="none" stroke="#7a4520" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M2.5 11 12 3l9.5 8" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              <rect x="10" y="14.5" width="4" height="6.5" rx="2" fill="#7a4520" />
-            </svg>
-            <svg
-              className="no-xmas"
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <path d="M3 10.5 12 3l9 7.5" />
-              <path d="M5 9.5V21h14V9.5" />
-            </svg>
+            {isWinterSeason() ? (
+              // Snowy chalet, winter theme only
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden className="-my-1">
+                <path d="M5.5 10v11h13V10L12 5z" fill="#b8733a" />
+                <path d="M2.5 11.5 12 4l9.5 7.5" fill="none" stroke="#5b361b" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M2.5 11 12 3.5l9.5 7.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M9.5 14h5v4h-5z" fill="#ffd98a" stroke="#5b361b" />
+              </svg>
+            ) : (
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M3 10.5 12 3l9 7.5" />
+                <path d="M5 9.5V21h14V9.5" />
+              </svg>
+            )}
             {t("nav.home")}
           </Link>
         </nav>

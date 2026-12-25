@@ -1,24 +1,30 @@
-// ─── Holiday (Christmas) theme switch ───────────────────────────────────────
-// Set to false to turn the whole Christmas theme off at once (snow, festive
-// background, snowy buttons, gingerbread home button, bauble card, Santa
-// Jean Claude). Everything goes back to the normal design; nothing else to undo.
-export const HOLIDAY_THEME_ENABLED = true;
+// ─── Winter (ski) theme ─────────────────────────────────────────────────────
+// Set to false to turn the whole theme off at once (snow, mountains, colours,
+// snowy buttons, ski banner, ski loading screens) and get the normal design back.
+export const WINTER_THEME_ENABLED = true;
 
-// When enabled, the theme only shows 1 December → 1 January (inclusive), in the
-// viewer's local time. ?season=on previews it any day, ?season=off hides it.
-export function isHolidaySeason(now = new Date()): boolean {
-  const q = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("season") : null;
-  if (q === "off") return false;
-  if (q === "on") return true;
-  if (!HOLIDAY_THEME_ENABLED) return false;
-  const m = now.getMonth();
-  return m === 11 || (m === 0 && now.getDate() === 1);
+// Last day of the theme. It switches itself off the day after.
+const WINTER_END = "2027-02-28";
+
+// The ski week: one banner scene per day, first and last days are the drives.
+export const SKI_TRIP_START = "2026-12-27";
+export const SKI_TRIP_DAYS = 8; // Sunday 27 December → Sunday 3 January
+
+// Everyone gets the French date, so the server and the phone always agree.
+export function parisToday(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(now);
 }
 
-// Whole days from today until the given month/day (counting calendar days).
-export function daysUntil(month: number, day: number, now = new Date()): number {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let target = new Date(now.getFullYear(), month, day);
-  if (target < today) target = new Date(now.getFullYear() + 1, month, day);
-  return Math.round((target.getTime() - today.getTime()) / 86_400_000);
+export function isWinterSeason(today = parisToday()): boolean {
+  return WINTER_THEME_ENABLED && today <= WINTER_END;
+}
+
+// 1–8 during the ski week, 0 or less before it, 9 or more after it.
+export function skiTripDay(today = parisToday()): number {
+  return Math.round((Date.parse(today) - Date.parse(SKI_TRIP_START)) / 86_400_000) + 1;
+}
+
+// The calendar date (day of the month) of a trip day, for the piste map.
+export function skiTripDate(day: number): number {
+  return new Date(Date.parse(SKI_TRIP_START) + (day - 1) * 86_400_000).getUTCDate();
 }
