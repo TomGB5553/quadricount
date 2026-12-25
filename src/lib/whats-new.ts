@@ -36,8 +36,8 @@ export type Announcement = {
 export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: "amount-calculator",
-    status: "draft",
-    publishedAt: "2026-12-25T00:00:00Z", // set to the real time when going live
+    status: "live",
+    publishedAt: "2026-12-25T13:57:00Z",
     slides: [
       {
         title: { en: "Quick sums", fr: "Calculs rapides" },
