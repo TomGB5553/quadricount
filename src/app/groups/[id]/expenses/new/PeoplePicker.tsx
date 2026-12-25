@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import NoAlcoholIcon from "@/components/NoAlcoholIcon";
 import { useT } from "@/lib/i18n/client";
 
@@ -25,8 +25,31 @@ export function PersonPill({
   keepKeyboard?: boolean; // tapping doesn't close the phone keyboard
 }) {
   const t = useT();
+  const button = useRef<HTMLButtonElement>(null);
+
+  // Exact split: the tile pops when it gets an amount, dips when it loses it.
+  const lastAmount = useRef(amount);
+  useEffect(() => {
+    if (lastAmount.current === amount) return;
+    lastAmount.current = amount;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ring = "color-mix(in srgb, var(--primary) 55%, transparent)";
+    button.current?.animate(
+      amount
+        ? [
+            { transform: "scale(1)", boxShadow: `0 0 0 0 ${ring}` },
+            { transform: "scale(1.16)", boxShadow: `0 0 0 5px ${ring}`, offset: 0.35 },
+            { transform: "scale(0.97)", offset: 0.7 },
+            { transform: "scale(1)", boxShadow: "0 0 0 12px transparent" },
+          ]
+        : [{ transform: "scale(1)" }, { transform: "scale(0.88)" }, { transform: "scale(1)" }],
+      { duration: amount ? 420 : 220, easing: "ease-out" },
+    );
+  }, [amount]);
+
   return (
     <button
+      ref={button}
       type="button"
       aria-pressed={on}
       onMouseDown={keepKeyboard ? (e) => e.preventDefault() : undefined}

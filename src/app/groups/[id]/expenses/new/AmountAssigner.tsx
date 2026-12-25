@@ -129,8 +129,13 @@ export default function AmountAssigner({
             setTyping(e.target.value);
             setReady(0);
           }}
+          // Tapping the box always empties it, ready for a new amount (the old
+          // one is still a chip below). Half-typed text is left alone.
+          onClick={() => setReady(0)}
           onBlur={() => typing && amount > 0 && load(amount)}
           onKeyDown={(e) => {
+            // The ready amount isn't real text, so delete has to clear it here
+            if (e.key === "Backspace" && !typing) setReady(0);
             // Enter keeps the amount and closes the keyboard, never submits
             if (e.key !== "Enter") return;
             e.preventDefault();
