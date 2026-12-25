@@ -161,8 +161,9 @@ export default async function ExpenseDetailPage({
         </h2>
 
         {/* how it was entered — only shown when it adds something beyond the
-            plain per-person amounts below (parts, %, shares, exact) */}
-        {!(components.length === 1 && components[0].method === "equal") &&
+            plain per-person amounts below (several parts, %, shares) */}
+        {(components.length > 1 ||
+          ["percentage", "shares"].includes(components[0]?.method)) &&
           components.map((c, idx) => (
             <div
               key={c.id}
