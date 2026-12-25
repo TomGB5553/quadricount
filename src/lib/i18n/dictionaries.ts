@@ -371,12 +371,7 @@ const en = {
   "expForm.overTotal": "{amount} over the total",
   "expForm.stillToAssign": "{amount} of {total} still to assign",
   "expForm.addExpense": "Add expense",
-  "expForm.calcLabel": "Calculator",
-  "expForm.calcPlus": "plus",
-  "expForm.calcMinus": "minus",
-  "expForm.calcTimes": "times",
-  "expForm.calcDivide": "divided by",
-  "expForm.calcEquals": "equals",
+  "expForm.calcOperator": "Add an operator",
   "expForm.payerMismatch":
     "Payer amounts add up to {paid}, but the total is {total}",
 
@@ -1033,12 +1028,7 @@ const fr: Record<keyof typeof en, string> = {
   "expForm.overTotal": "{amount} au-dessus du total",
   "expForm.stillToAssign": "{amount} sur {total} encore à répartir",
   "expForm.addExpense": "Ajouter la dépense",
-  "expForm.calcLabel": "Calculatrice",
-  "expForm.calcPlus": "plus",
-  "expForm.calcMinus": "moins",
-  "expForm.calcTimes": "fois",
-  "expForm.calcDivide": "divisé par",
-  "expForm.calcEquals": "égal",
+  "expForm.calcOperator": "Ajouter un opérateur",
   "expForm.payerMismatch":
     "Les montants payés font {paid}, mais le total est {total}",
 

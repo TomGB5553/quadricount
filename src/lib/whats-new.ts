@@ -44,8 +44,8 @@ export const ANNOUNCEMENTS: Announcement[] = [
         demo: "calc",
         steps: [
           { en: "Tap +", fr: "Appuie sur +" },
-          { en: "Type 20, then tap +", fr: "Tape 20, puis +" },
-          { en: "Type 30, then tap =", fr: "Tape 30, puis =" },
+          { en: "Type 20, then the small +", fr: "Tape 20, puis le petit +" },
+          { en: "Type 30, then carry on", fr: "Tape 30, puis continue" },
           { en: "The total fills itself in", fr: "Le total se calcule tout seul" },
         ],
         cta: { href: "/groups/{group}/expenses/new" },
