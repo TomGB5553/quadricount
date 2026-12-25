@@ -591,6 +591,7 @@ export default async function GroupPage({
               members={(members ?? []).map((m) => ({
                 id: m.id,
                 display_name: m.display_name,
+                status: m.status,
               }))}
               expenses={expenses ?? []}
               myMemberId={myMemberId}

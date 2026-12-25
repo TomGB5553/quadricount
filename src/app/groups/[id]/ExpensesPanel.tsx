@@ -18,7 +18,10 @@ import {
 import { enableGroupCategories, stopRecurring } from "../actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 
-type Member = { id: string; display_name: string };
+// up to this many people, a row shows their avatars; beyond, just words
+const MAX_SPLIT_AVATARS = 3;
+
+type Member = { id: string; display_name: string; status?: string };
 type Recurring = {
   id: string;
   description: string;
@@ -454,6 +457,17 @@ export default function ExpensesPanel({
                   const splitNames = e.expense_allocations.map((a) =>
                     nameOf(a.member_id),
                   );
+                  const splitIds = new Set(
+                    e.expense_allocations.map((a) => a.member_id),
+                  );
+                  const forText =
+                    splitIds.size <= MAX_SPLIT_AVATARS
+                      ? undefined
+                      : members.every(
+                            (m) => m.status === "inactive" || splitIds.has(m.id),
+                          )
+                        ? t("exp.forEveryone")
+                        : t("exp.forCount", { n: splitIds.size });
                   const converted =
                     e.currency !== groupCurrency
                       ? formatMoney(
@@ -502,6 +516,7 @@ export default function ExpensesPanel({
                               participants={splitNames}
                               paidLabel={t("exp.paidBy")}
                               forLabel={t("exp.for")}
+                              forText={forText}
                             />
                           </div>
                         </div>
