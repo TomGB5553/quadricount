@@ -9,8 +9,6 @@
 //     - 1 person  -> suggest that person
 //     - 2 people  -> suggest both
 //     - 3 or more -> say nothing (that's just "everyone's behind")
-//   • The next person after that cluster must be clearly less behind,
-//     otherwise the cluster isn't really distinct.
 //
 // The nudge is shown to EVERYONE in the group; this only decides who / whether.
 
@@ -47,11 +45,6 @@ export function suggestNextPayer(opts: {
   const cluster = negatives.filter((x) => x.debt >= worst.debt - band);
 
   if (cluster.length >= 3) return null; // everyone's behind — no point nudging
-
-  // The first person outside the cluster must be clearly less behind.
-  const nextDebt = negatives[cluster.length]?.debt ?? 0;
-  const clusterFloor = cluster[cluster.length - 1].debt;
-  if (clusterFloor - nextDebt < band) return null;
 
   return { memberIds: cluster.map((x) => x.id) };
 }
