@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { formatMoney } from "@/lib/money";
+import { formatMoneyShort } from "@/lib/money";
+import Money from "@/components/Money";
 import { formatDate } from "@/lib/date";
 import { PayerAvatar, SplitPeople } from "@/components/Avatar";
 import { useT, useLocale } from "@/lib/i18n/client";
@@ -396,7 +397,7 @@ export default function ExpensesPanel({
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{r.description}</div>
                 <div className="text-xs text-muted">
-                  {formatMoney(r.total_amount, r.currency ?? groupCurrency)} ·{" "}
+                  {formatMoneyShort(r.total_amount, r.currency ?? groupCurrency)} ·{" "}
                   {t(`recurring.${r.frequency}` as "recurring.monthly")} ·{" "}
                   {t("recurring.next", { date: formatDate(r.next_date, locale) })}
                 </div>
@@ -419,7 +420,7 @@ export default function ExpensesPanel({
       {catFilter && !filter && visible.length > 0 && (
         <p className="text-sm font-semibold">
           {t("exp.categoryTotal", {
-            total: formatMoney(
+            total: formatMoneyShort(
               visible.reduce((s, e) => s + inGroupCurrency(e, e.total_amount), 0),
               groupCurrency,
             ),
@@ -445,7 +446,7 @@ export default function ExpensesPanel({
                   ].map((id) => ({ name: nameOf(id), me: id === myMemberId }));
                   const converted =
                     e.currency !== groupCurrency
-                      ? formatMoney(
+                      ? formatMoneyShort(
                           Math.round(
                             e.total_amount * (e.fx_rate_to_group_currency || 1),
                           ),
@@ -504,11 +505,11 @@ export default function ExpensesPanel({
                           {lens ? (
                             <>
                               <div className="font-bold">
-                                {formatMoney(shareOf(e, lens), e.currency)}
+                                <Money amount={shareOf(e, lens)} currency={e.currency} muteCents />
                               </div>
                               <div className="text-xs text-muted">
                                 {t("exp.of", {
-                                  amount: formatMoney(
+                                  amount: formatMoneyShort(
                                     e.total_amount,
                                     e.currency,
                                   ),
@@ -518,7 +519,7 @@ export default function ExpensesPanel({
                           ) : (
                             <>
                               <div className="font-bold">
-                                {formatMoney(e.total_amount, e.currency)}
+                                <Money amount={e.total_amount} currency={e.currency} muteCents />
                               </div>
                               {converted && (
                                 <div className="text-xs text-muted">

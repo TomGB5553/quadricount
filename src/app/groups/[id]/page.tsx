@@ -3,7 +3,7 @@ import KeyboardLink from "@/components/KeyboardLink";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatMoney } from "@/lib/money";
+import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { getT } from "@/lib/i18n/server";
 import { computeGroupBalances, settleUp } from "@/lib/balances";
 import { suggestNextPayer } from "@/lib/next-payer";
@@ -11,6 +11,7 @@ import SubmitButton from "@/components/SubmitButton";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { tileClass, YouBadge } from "@/components/mine";
 import Avatar from "@/components/Avatar";
+import Money from "@/components/Money";
 import GroupTabs from "./GroupTabs";
 import ExpensesPanel from "./ExpensesPanel";
 import MembersToolbar from "./MembersToolbar";
@@ -540,7 +541,7 @@ export default async function GroupPage({
               }`}
             >
               {myNet && myNet > 0 ? "+" : ""}
-              {formatMoney(myNet ?? 0, gc)}
+              <Money amount={myNet ?? 0} currency={gc} />
             </span>
           </div>
           <div className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3">
@@ -549,10 +550,10 @@ export default async function GroupPage({
             </span>
             <span className="flex flex-wrap items-baseline gap-x-1 tabular-nums">
               <span className="text-2xl font-extrabold">
-                {formatMoney(Math.round(myShare), gc)}
+                <Money amount={Math.round(myShare)} currency={gc} />
               </span>
               <span className="text-sm font-semibold text-muted">
-                / {formatMoney(totalSpent, gc)}
+                / {formatMoneyShort(totalSpent, gc)}
               </span>
             </span>
           </div>
