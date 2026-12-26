@@ -175,7 +175,7 @@ export default function GroupTabs({
 
   return (
     <>
-      <div className="flex items-center gap-1 rounded-xl bg-surface-2 p-1">
+      <div className="flex items-center gap-1 rounded-xl bg-tab-track p-1">
         {labels.map((label, i) => (
           <button
             key={label}

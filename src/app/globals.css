@@ -5,6 +5,7 @@
   --bg: #fbf8f4;
   --surface: #ffffff;
   --surface-2: #f6f1ea;
+  --tab-track: #eee4d9;
   --ink: #2c2622;
   --muted: #6e655e;
   --line: #ece3d9;
@@ -22,6 +23,7 @@
     --bg: #1a1612;
     --surface: #241f1a;
     --surface-2: #2d2721;
+    --tab-track: #2d2721;
     --ink: #ece5de;
     --muted: #a89e94;
     --line: #362f28;
@@ -39,6 +41,7 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-tab-track: var(--tab-track);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -254,6 +257,7 @@ summary {
 html.winter {
   --bg: #edf4f9;
   --surface-2: #f1f6fa;
+  --tab-track: #d3e2ed;
   --ink: #1b3547;
   --muted: #4b6171;
   --line: #d3e0ea;
@@ -266,6 +270,7 @@ html.winter {
     --bg: #0f1b26;
     --surface: #1a2935;
     --surface-2: #223441;
+    --tab-track: #223441;
     --ink: #e8f0f6;
     --muted: #a3b6c4;
     --line: #2c4152;
