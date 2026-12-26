@@ -73,9 +73,9 @@ export function PersonPill({
   );
 }
 
-// Who shares an equal split: a grid of big pills, coloured when the person is
-// in. The bar on top says in words who is in (or missing), so a partial
-// selection can't go unnoticed. Pills never move, so taps stay predictable.
+// Who shares an equal split: one slim line per person in alphabetical order, so
+// a name is found by reading down. The count and its bar say at a glance if
+// everyone is in (green), someone is missing (amber) or nobody is ticked (red).
 export default function PeoplePicker({
   members,
   included,
@@ -92,79 +92,117 @@ export default function PeoplePicker({
   each: string | null; // formatted amount per person, once there is one
 }) {
   const t = useT();
-  const inNames = members.filter((m) => included[m.id]).map((m) => m.display_name);
-  const outNames = members.filter((m) => !included[m.id]).map((m) => m.display_name);
-  const all = outNames.length === 0;
-  const none = inNames.length === 0;
-
-  const list = (names: string[]) =>
-    names.length === 1
-      ? names[0]
-      : names.length === 2
-        ? t("expForm.namesTwo", { a: names[0], b: names[1] })
-        : t("expForm.namesMore", { a: names[0], n: names.length - 1 });
-
-  const summary = all
-    ? t("expForm.whoEveryone")
+  const sorted = [...members].sort((a, b) =>
+    a.display_name.localeCompare(b.display_name, undefined, { sensitivity: "base" }),
+  );
+  const count = members.filter((m) => included[m.id]).length;
+  const all = count === members.length;
+  const none = count === 0;
+  const tone = all
+    ? { text: "text-pos", bar: "bg-pos" }
     : none
-      ? t("expForm.whoNobody")
-      : outNames.length <= inNames.length
-        ? t("expForm.whoWithout", { names: list(outNames) })
-        : t("expForm.whoOnly", { names: list(inNames) });
+      ? { text: "text-neg", bar: "bg-neg" }
+      : { text: "text-[#8F5600] dark:text-[#E9B45C]", bar: "bg-[#D08A1D] dark:bg-[#E9B45C]" };
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <div
-        className={`flex min-h-13 items-center gap-2 rounded-[26px] py-1.5 pl-4 pr-1.5 ${
-          all
-            ? "bg-[#CBE5D7] text-[#14573A] dark:bg-[#23483A] dark:text-[#BFE8D4]"
-            : none
-              ? "bg-[#F5D0CB] text-[#8C231B] dark:bg-[#532F2B] dark:text-[#F6C9C4]"
-              : "bg-[#F6E2B8] text-[#5A3D0A] dark:bg-[#4F4024] dark:text-[#F3DDAE]"
-        }`}
-      >
-        <span aria-live="polite" className="min-w-0 flex-1 break-words font-semibold leading-tight">
-          {summary}
-        </span>
-        {members.length > 1 && (
-          <button
-            type="button"
-            onClick={() =>
-              onChange(Object.fromEntries(members.map((m) => [m.id, !all])))
-            }
-            className="min-h-10 shrink-0 touch-manipulation rounded-full bg-surface px-3.5 text-xs font-semibold text-ink active:scale-[0.97]"
-          >
-            {all ? t("expForm.selectNone") : t("expForm.selectAll")}
-          </button>
-        )}
+    <div className="flex flex-col gap-2.5">
+      <div>
+        <div className="flex min-h-10 items-center justify-between gap-2 pl-1">
+          <span className={`flex items-center gap-1.5 font-semibold tabular-nums ${tone.text}`}>
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              width="19"
+              height="19"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            >
+              <circle cx="12" cy="7.5" r="4" />
+              <path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" />
+            </svg>
+            <span aria-hidden>
+              {count}/{members.length}
+            </span>
+            <span aria-live="polite" className="sr-only">
+              {t("expForm.peopleCount", { n: count, total: members.length })}
+            </span>
+          </span>
+          {members.length > 1 && (
+            <button
+              type="button"
+              onClick={() => onChange(Object.fromEntries(members.map((m) => [m.id, !all])))}
+              className="min-h-10 touch-manipulation px-1 text-sm font-semibold text-primary active:opacity-60"
+            >
+              {all ? t("expForm.selectNone") : t("expForm.selectAll")}
+            </button>
+          )}
+        </div>
+        <div aria-hidden className="mx-1 h-1.5 overflow-hidden rounded-full bg-line">
+          <div
+            className={`h-full rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none ${tone.bar}`}
+            style={{ width: `${(100 * count) / Math.max(1, members.length)}%` }}
+          />
+        </div>
       </div>
 
       {note}
 
-      <div className="grid grid-cols-3 gap-x-2 gap-y-2.5">
-        {members.map((m) => (
-          <PersonPill
-            key={m.id}
-            name={m.display_name}
-            on={!!included[m.id]}
-            noAlcohol={noAlcoholIds.includes(m.id)}
-            onToggle={() => onChange({ ...included, [m.id]: !included[m.id] })}
-          />
-        ))}
+      <div className="divide-y divide-line/70 overflow-hidden rounded-2xl border border-line bg-surface">
+        {sorted.map((m) => {
+          const on = !!included[m.id];
+          return (
+            <button
+              key={m.id}
+              type="button"
+              role="checkbox"
+              aria-checked={on}
+              onClick={() => onChange({ ...included, [m.id]: !on })}
+              className="flex min-h-10 w-full touch-manipulation items-center gap-3 px-3 py-1.5 text-left text-[15px] leading-tight active:bg-surface-2"
+            >
+              <span
+                aria-hidden
+                className={`grid size-[21px] shrink-0 place-items-center rounded-md border-[1.5px] transition-colors ${
+                  on ? "border-primary bg-primary text-primary-ink" : "border-muted/50"
+                }`}
+              >
+                {on && (
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m5 12.5 4.5 4.5L19 7.5" />
+                  </svg>
+                )}
+              </span>
+              <span className={`min-w-0 flex-1 [overflow-wrap:anywhere] ${on ? "" : "text-muted"}`}>
+                {m.display_name}
+              </span>
+              {noAlcoholIds.includes(m.id) && (
+                <NoAlcoholIcon size={20} title={t("members.noAlcoholShort")} className="shrink-0" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Bleeds to the edges of the surrounding p-3 card, so the result reads
-          as its own panel instead of one more row of pills. */}
-      <div className="-mx-3 -mb-3 mt-1.5 flex items-center justify-between gap-3 rounded-b-[23px] border-t border-line bg-surface px-4 py-4">
-        <span className={`text-sm ${none ? "text-neg" : "text-muted"}`}>
-          {t("expForm.peopleCount", { n: inNames.length, total: members.length })}
-        </span>
-        {each && (
-          <span className="text-xl font-semibold tabular-nums">
-            {t("expForm.each", { amount: each })}
+          as its own panel instead of one more line of the list. */}
+      {(none || each) && (
+        <div className="-mx-3 -mb-3 mt-1 flex items-center justify-between gap-3 rounded-b-[23px] border-t border-line bg-surface px-4 py-3.5">
+          <span className={`text-sm ${none ? "text-neg" : "text-muted"}`}>
+            {t(none ? "expForm.pickOne" : "expForm.perPerson")}
           </span>
-        )}
-      </div>
+          {!none && <span className="text-xl font-semibold tabular-nums">{each}</span>}
+        </div>
+      )}
     </div>
   );
 }
