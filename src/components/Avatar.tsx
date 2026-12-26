@@ -39,7 +39,9 @@ export default function Avatar({
     <span
       title={title ?? name}
       className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ${
-        ring ? "ring-2 ring-primary ring-offset-1 ring-offset-surface" : ""
+        ring
+          ? `${size < 24 ? "ring-[1.5px]" : "ring-2"} ring-primary ring-offset-1 ring-offset-surface`
+          : ""
       }`}
       style={{
         width: size,
@@ -68,7 +70,7 @@ export function AvatarStack({
   return (
     <span className="flex items-center">
       {shown.map((p, i) => (
-        <span key={i} className={`flex ${i > 0 ? "-ml-1.5" : ""}`}>
+        <span key={i} className={`flex ${i > 0 ? "-ml-1.5" : ""} ${p.ring ? "mr-[9px]" : ""}`}>
           <Avatar name={p.name} size={size} ring={p.ring} />
         </span>
       ))}
@@ -111,19 +113,32 @@ export function PayerAvatar({ payers, size = 36 }: { payers: string[]; size?: nu
 }
 
 // Who an expense is for: avatars for a few people, a head count for more.
+// The primary color means "you're in": on the count, or as a ring on your avatar.
 export function SplitPeople({
   people,
   max,
   size = 18,
 }: {
-  people: string[];
+  people: { name: string; me: boolean }[];
   max: number;
   size?: number;
 }) {
   if (people.length <= max)
-    return <AvatarStack people={people.map((n) => ({ name: n }))} max={max} size={size} />;
+    return (
+      <AvatarStack
+        people={[...people]
+          .sort((a, b) => Number(b.me) - Number(a.me))
+          .map((p) => ({ name: p.name, ring: p.me }))}
+        max={max}
+        size={size}
+      />
+    );
   return (
-    <span className="flex items-center gap-1 font-semibold tabular-nums">
+    <span
+      className={`flex items-center gap-1 font-semibold tabular-nums ${
+        people.some((p) => p.me) ? "text-primary" : ""
+      }`}
+    >
       <svg
         width="13"
         height="13"

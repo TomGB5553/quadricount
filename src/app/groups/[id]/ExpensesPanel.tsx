@@ -440,9 +440,9 @@ export default function ExpensesPanel({
                   const payerNames = e.expense_payers.map((p) =>
                     nameOf(p.member_id),
                   );
-                  const splitNames = [
+                  const splitPeople = [
                     ...new Set(e.expense_allocations.map((a) => a.member_id)),
-                  ].map(nameOf);
+                  ].map((id) => ({ name: nameOf(id), me: id === myMemberId }));
                   const converted =
                     e.currency !== groupCurrency
                       ? formatMoney(
@@ -454,8 +454,6 @@ export default function ExpensesPanel({
                       : null;
                   // when a person is selected, show the list through their eyes
                   const lens = filter;
-                  const involvesMe =
-                    !!myMemberId && lens !== myMemberId && involves(e, myMemberId);
                   return (
                     <li key={e.id}>
                       <Link
@@ -486,10 +484,11 @@ export default function ExpensesPanel({
                           <div className="mt-0.5 flex h-[18px] items-center gap-1.5 text-xs text-muted">
                             <span className="sr-only">
                               {`${t("exp.paidBy")} ${payerNames.join(", ")} ${t("exp.for")} ${
-                                splitNames.length > MAX_SPLIT_AVATARS
-                                  ? t("exp.forCount", { n: splitNames.length })
-                                  : splitNames.join(", ")
+                                splitPeople.length > MAX_SPLIT_AVATARS
+                                  ? t("exp.forCount", { n: splitPeople.length })
+                                  : splitPeople.map((p) => p.name).join(", ")
                               }`}
+                              {splitPeople.some((p) => p.me) && ` (${t("exp.filterYou")})`}
                             </span>
                             <span aria-hidden className="truncate">
                               {payerNames[0]}
@@ -497,13 +496,8 @@ export default function ExpensesPanel({
                             </span>
                             <span aria-hidden>→</span>
                             <span aria-hidden className="flex shrink-0">
-                              <SplitPeople people={splitNames} max={MAX_SPLIT_AVATARS} />
+                              <SplitPeople people={splitPeople} max={MAX_SPLIT_AVATARS} />
                             </span>
-                            {involvesMe && (
-                              <span className="shrink-0 rounded-full bg-primary/10 px-1.5 text-[10px] font-bold leading-4 text-primary">
-                                {t("exp.filterYou")}
-                              </span>
-                            )}
                           </div>
                         </div>
                         <div className="shrink-0 text-right">
