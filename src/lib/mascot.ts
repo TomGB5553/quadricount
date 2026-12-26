@@ -5,14 +5,12 @@ import { isWinterSeason } from "@/lib/season";
 //   bob  : he just bobs on the spot (normal, non-winter poses)
 //   ride : the piste rushes past under him (left = he heads left)
 //   lift : he swings on a chairlift while the pylons go by
-//   cosy : he stays put; steam rises (x/y in % of the picture)
-//   room : by the fire or at the fondue table, the whole screen becomes the inside of the chalet
+//   cosy : he stays put; steam or firelight moves (x/y in % of the picture)
 export type MascotPose = { src: string } & (
   | { kind: "bob" }
   | { kind: "ride"; left?: boolean }
   | { kind: "lift" }
-  | { kind: "cosy"; steam?: [number, number] }
-  | { kind: "room" }
+  | { kind: "cosy"; steam?: [number, number]; glow?: [number, number] }
 );
 
 const NORMAL_POSES: MascotPose[] = [1, 2, 3, 4, 5].map((n) => ({
@@ -27,8 +25,12 @@ const WINTER_POSES: MascotPose[] = [
   { src: "/ski/lift.webp", kind: "lift" },
   { src: "/ski/raclette.webp", kind: "cosy", steam: [60, 52] },
   { src: "/ski/choco.webp", kind: "cosy", steam: [30, 44] },
-  { src: "/ski/fire.webp", kind: "room" },
-  { src: "/ski/fondue.webp", kind: "room" },
+  { src: "/ski/fire.webp", kind: "cosy", glow: [70, 58] },
+  { src: "/ski/fondue.webp", kind: "cosy", steam: [36, 42] },
 ];
 
 export const MASCOT_POSES = isWinterSeason() ? WINTER_POSES : NORMAL_POSES;
+
+export function randomPose(): MascotPose {
+  return MASCOT_POSES[Math.floor(Math.random() * MASCOT_POSES.length)];
+}

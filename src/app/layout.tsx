@@ -7,7 +7,8 @@ import WhatsNew from "@/components/WhatsNew";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLocale } from "@/lib/i18n/server";
 import { preload } from "react-dom";
-import { MASCOT_POSES } from "@/lib/mascot";
+import { FirstPoseProvider } from "@/components/MascotLoader";
+import { MASCOT_POSES, randomPose } from "@/lib/mascot";
 import { isWinterSeason } from "@/lib/season";
 
 const appFont = Nunito({
@@ -36,7 +37,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <I18nProvider locale={locale}>
           {winter && <Snowfall />}
           <Header />
-          <div className="flex flex-1 flex-col">{children}</div>
+          {/* one loading scene per page load, shared by every loader on it */}
+          <FirstPoseProvider pose={randomPose()}>
+            <div className="flex flex-1 flex-col">{children}</div>
+          </FirstPoseProvider>
           <WhatsNew />
         </I18nProvider>
       </body>
