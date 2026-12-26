@@ -7,8 +7,8 @@ export const WINTER_THEME_ENABLED = true;
 const WINTER_END = "2027-02-28";
 
 // The ski week: one banner scene per day, first and last days are the drives.
-export const SKI_TRIP_START = "2026-12-27";
-export const SKI_TRIP_DAYS = 8; // Sunday 27 December → Sunday 3 January
+export const SKI_TRIP_START = "2026-12-26";
+export const SKI_TRIP_DAYS = 9; // Saturday 26 December → Sunday 3 January
 
 // Everyone gets the French date, so the server and the phone always agree.
 export function parisToday(now = new Date()): string {
@@ -19,7 +19,7 @@ export function isWinterSeason(today = parisToday()): boolean {
   return WINTER_THEME_ENABLED && today <= WINTER_END;
 }
 
-// 1–8 during the ski week, 0 or less before it, 9 or more after it.
+// 1–9 during the ski week, 0 or less before it, 10 or more after it.
 export function skiTripDay(today = parisToday()): number {
   return Math.round((Date.parse(today) - Date.parse(SKI_TRIP_START)) / 86_400_000) + 1;
 }

@@ -186,11 +186,11 @@ export default async function BalancesPage({ searchParams }: PageProps<"/balance
     people.length === 0 &&
     perGroup.every((r) => r.myNet === 0);
 
-  // Winter theme: the ski banner replaces the balance card. ?ski=1…8 previews a
-  // day of the ski week, ?ski=0 the day before, ?ski=9 the time after.
+  // Winter theme: the ski banner replaces the balance card. ?ski=1…9 previews a
+  // day of the ski week, ?ski=0 the day before, ?ski=10 the time after.
   const winter = isWinterSeason();
   const { ski } = await searchParams;
-  const skiDay = typeof ski === "string" && /^\d$/.test(ski) ? Number(ski) : skiTripDay();
+  const skiDay = typeof ski === "string" && /^\d{1,2}$/.test(ski) ? Number(ski) : skiTripDay();
 
   const tone = (n: number) =>
     n > 0 ? "text-pos" : n < 0 ? "text-neg" : "text-muted";

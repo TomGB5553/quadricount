@@ -6,21 +6,22 @@ import SkiFlip from "./SkiFlip";
 // Home page balance card during the winter theme. The amount is painted on a
 // piste arrow sign; the scene behind it changes every day of the ski week (see
 // SKI_TRIP_START in src/lib/season.ts). Outside that week, Jean Claude reacts
-// to the balance instead. Preview any day with /balances?ski=1 … ?ski=8.
+// to the balance instead. Preview any day with /balances?ski=1 … ?ski=9.
 
 type Time = "morning" | "noon" | "sunset" | "night" | "indoors";
 type Pose = { src: string; w: number; h: number; className: string; enter?: "left" | "right" };
-type Scene = { time: Time; pose?: Pose; car?: "there" | "back"; party?: boolean; chalet?: boolean };
+type Scene = { time: Time; pose?: Pose; car?: "there" | "back"; party?: boolean; lift?: boolean; chalet?: boolean };
 
 const SCENES: Record<number, Scene> = {
   1: { time: "morning", car: "there" },
   2: { time: "noon", pose: { src: "/ski/ski.webp", w: 453, h: 480, className: "bottom-1 right-1 w-40", enter: "right" } },
-  3: { time: "indoors", pose: { src: "/ski/raclette.webp", w: 480, h: 448, className: "bottom-0 -right-1 w-[11.5rem]" } },
-  4: { time: "noon", chalet: true, pose: { src: "/ski/boardsit.webp", w: 480, h: 445, className: "bottom-1 right-0 w-44" } },
-  5: { time: "night", party: true, chalet: true, pose: { src: "/ski/party.webp", w: 353, h: 372, className: "bottom-1 right-2 w-36" } },
-  6: { time: "morning", chalet: true, pose: { src: "/ski/choco.webp", w: 426, h: 480, className: "bottom-1 right-1 w-[9.75rem]" } },
-  7: { time: "sunset", pose: { src: "/ski/tuck.webp", w: 480, h: 440, className: "bottom-2 right-0 w-44", enter: "left" } },
-  8: { time: "sunset", car: "back" },
+  3: { time: "noon", lift: true, pose: { src: "/ski/lift.webp", w: 357, h: 431, className: "top-[15px] right-2 w-[8.5rem]" } },
+  4: { time: "indoors", pose: { src: "/ski/raclette.webp", w: 480, h: 448, className: "bottom-0 -right-1 w-[11.5rem]" } },
+  5: { time: "noon", chalet: true, pose: { src: "/ski/boardsit.webp", w: 480, h: 445, className: "bottom-1 right-0 w-44" } },
+  6: { time: "night", party: true, chalet: true, pose: { src: "/ski/party.webp", w: 353, h: 372, className: "bottom-1 right-2 w-36" } },
+  7: { time: "morning", chalet: true, pose: { src: "/ski/choco.webp", w: 426, h: 480, className: "bottom-1 right-1 w-[9.75rem]" } },
+  8: { time: "sunset", pose: { src: "/ski/tuck.webp", w: 480, h: 440, className: "bottom-2 right-0 w-44", enter: "left" } },
+  9: { time: "sunset", car: "back" },
 };
 
 const REACTIONS = {
@@ -36,7 +37,7 @@ export default function SkiBanner({
   amount,
   t,
 }: {
-  day: number; // 1–8 during the ski week
+  day: number; // 1–9 during the ski week
   balance: "owed" | "owe" | "settled";
   label: string;
   amount?: string;
@@ -54,6 +55,7 @@ export default function SkiBanner({
   const card = (
     <section className="relative h-48 overflow-hidden rounded-2xl shadow-md ring-1 ring-ink/10">
       <Backdrop scene={scene} />
+      {scene.lift && <Cable />}
       {car && <Car back={car === "back"} />}
       {pose && (
         <Image
@@ -259,6 +261,19 @@ function Party() {
   );
 }
 
+// The chairlift's cable, with a pylon; Jean Claude's chair hangs from it
+function Cable() {
+  return (
+    <div aria-hidden className="absolute inset-y-0 right-0 w-44">
+      <svg viewBox="0 0 176 192" className="absolute inset-0 h-full w-full overflow-visible">
+        <path d="M20 41H27V160H20Z" fill="#5d6f7f" />
+        <path d="M10 38H37" stroke="#5d6f7f" strokeWidth="6" strokeLinecap="round" />
+        <path d="M-260 77L240 1" stroke="#33424f" strokeWidth="2.5" />
+      </svg>
+    </div>
+  );
+}
+
 // The drive: skis on the roof on the way up, a wheel of raclette on the way home
 function Car({ back }: { back: boolean }) {
   const ink = "#4a2318";
@@ -329,9 +344,9 @@ function Car({ back }: { back: boolean }) {
 /* ---------- Back of the card: piste map of the week ---------- */
 
 // Bottom left (the road up) → summit → bottom right (the road home)
-const STOPS = [[30, 158], [66, 122], [114, 138], [142, 96], [190, 68], [236, 92], [276, 124], [330, 156]];
+const STOPS = [[28, 158], [58, 122], [98, 140], [126, 104], [162, 118], [190, 68], [236, 92], [278, 124], [330, 156]];
 // French piste colours: green, blue, red, black
-const RUNS = ["#1e7a51", "#2366a8", "#c0392f", "#2366a8", "#22262b", "#1e7a51", "#c0392f", "#1e7a51"];
+const RUNS = ["#1e7a51", "#2366a8", "#c0392f", "#1e7a51", "#2366a8", "#22262b", "#1e7a51", "#c0392f", "#1e7a51"];
 
 function PisteMap({ day, t }: { day: number; t: (key: MessageKey) => string }) {
   const [hx, hy] = STOPS[day - 1];
