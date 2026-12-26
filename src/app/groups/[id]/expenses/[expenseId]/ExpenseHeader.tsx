@@ -1,4 +1,4 @@
-import Link from "next/link";
+import BackButton from "@/components/BackButton";
 import { formatMoney } from "@/lib/money";
 
 const box =
@@ -8,7 +8,6 @@ const boxLabel = "text-xs font-semibold uppercase tracking-wide text-muted";
 // Top of the expense page: title, then "my balance" and "my share / total".
 export default function ExpenseHeader({
   groupId,
-  groupName,
   description,
   date,
   balance,
@@ -19,7 +18,6 @@ export default function ExpenseHeader({
   labels,
 }: {
   groupId: string;
-  groupName: string;
   description: string;
   date: string;
   balance: number; // what I paid minus my share, in cents
@@ -27,7 +25,7 @@ export default function ExpenseHeader({
   total: number;
   currency: string;
   converted: string | null; // total in the group's currency, if different
-  labels: { balance: string; share: string };
+  labels: { back: string; balance: string; share: string };
 }) {
   const balanceText = (balance > 0 ? "+" : "") + formatMoney(balance, currency);
   const shareText = formatMoney(share, currency);
@@ -37,19 +35,14 @@ export default function ExpenseHeader({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between gap-3 text-sm text-muted">
-          <Link
-            href={`/groups/${groupId}`}
-            className="min-w-0 truncate transition-colors hover:underline active:text-ink"
-          >
-            ← {groupName}
-          </Link>
-          <span className="shrink-0">{date}</span>
+      <div className="flex items-center gap-3">
+        <BackButton href={`/groups/${groupId}`} label={labels.back} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h1 className="break-words text-xl font-extrabold leading-tight tracking-tight">
+            {description}
+          </h1>
+          <span className="text-sm text-muted">{date}</span>
         </div>
-        <h1 className="break-words text-2xl font-extrabold tracking-tight">
-          {description}
-        </h1>
       </div>
 
       {/* same two boxes as the top of the group page */}

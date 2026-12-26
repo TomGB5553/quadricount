@@ -9,6 +9,7 @@ import { computeGroupBalances, settleUp } from "@/lib/balances";
 import { suggestNextPayer } from "@/lib/next-payer";
 import SubmitButton from "@/components/SubmitButton";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
+import { tileClass, YouBadge } from "@/components/mine";
 import Avatar from "@/components/Avatar";
 import GroupTabs from "./GroupTabs";
 import ExpensesPanel from "./ExpensesPanel";
@@ -255,13 +256,14 @@ export default async function GroupPage({
             return (
               <div
                 key={m.id}
-                className={`flex min-w-0 flex-col gap-1.5 rounded-xl bg-surface px-3 py-2.5 shadow-sm ring-1 ring-line/60 ${
+                className={`${tileClass(m.id === myMemberId)} flex min-w-0 flex-col gap-1.5 rounded-xl px-3 py-2.5 shadow-sm ${
                   m.status === "inactive" ? "opacity-50" : ""
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
                   <Avatar name={m.display_name} size={24} />
                   <span className="truncate">{m.display_name}</span>
+                  {m.id === myMemberId && <YouBadge label={t("exp.filterYou")} />}
                   {m.status === "inactive" && (
                     <span className="shrink-0 text-xs text-muted">
                       ({t("bal.inactive")})

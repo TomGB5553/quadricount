@@ -11,6 +11,17 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import ExpenseHeader from "./ExpenseHeader";
 import MemberTiles from "./MemberTiles";
 
+const action =
+  "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-base font-semibold transition-transform active:scale-[0.97]";
+
+function Icon({ d }: { d: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
 export default async function ExpenseDetailPage({
   params,
 }: {
@@ -39,7 +50,7 @@ export default async function ExpenseDetailPage({
   const [{ data: group }, { data: members }] = await Promise.all([
     supabase
       .from("groups")
-      .select("id, name, default_currency")
+      .select("default_currency")
       .eq("id", id)
       .single(),
     supabase
@@ -112,7 +123,6 @@ export default async function ExpenseDetailPage({
     <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 p-5">
       <ExpenseHeader
         groupId={id}
-        groupName={group?.name ?? ""}
         description={expense.description}
         date={formatDate(expense.spent_at, locale)}
         balance={myPaid - myShare}
@@ -120,14 +130,48 @@ export default async function ExpenseDetailPage({
         total={expense.total_amount}
         currency={cur}
         converted={converted}
-        labels={{ balance: t("group.myBalance"), share: t("expDetail.myShare") }}
+        labels={{
+          back: t("welcome.back"),
+          balance: t("group.myBalance"),
+          share: t("expDetail.myShare"),
+        }}
       />
+
+      {/* right under the summary, so both are visible without scrolling */}
+      {(canEdit || canDelete) && (
+        <div className="grid auto-cols-fr grid-flow-col gap-3">
+          {canEdit && (
+            <Link
+              href={`/groups/${id}/expenses/${expenseId}/edit`}
+              data-tap
+              className={`${action} bg-primary text-primary-ink hover:bg-primary-hover`}
+            >
+              <Icon d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              {t("common.edit")}
+            </Link>
+          )}
+          {canDelete && (
+            <form action={deleteExpense}>
+              <input type="hidden" name="groupId" value={id} />
+              <input type="hidden" name="expenseId" value={expenseId} />
+              <ConfirmSubmit
+                confirm={t("expense.deleteConfirm")}
+                className={`${action} border border-line bg-surface text-neg hover:bg-neg-bg disabled:opacity-50`}
+                pendingText={t("common.deleting")}
+              >
+                <Icon d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6" />
+                {t("common.delete")}
+              </ConfirmSubmit>
+            </form>
+          )}
+        </div>
+      )}
 
       <section className="flex flex-col gap-1.5">
         <h2 className="text-sm font-semibold text-muted">
           {t("expDetail.paidBy")}
         </h2>
-        <MemberTiles people={tiles(expense.expense_payers)} />
+        <MemberTiles people={tiles(expense.expense_payers)} myId={myMemberId} youLabel={t("exp.filterYou")} />
       </section>
 
       <section className="flex flex-col gap-1.5">
@@ -168,39 +212,10 @@ export default async function ExpenseDetailPage({
             ...p,
             detail: detailOf(p.id),
           }))}
+          myId={myMemberId}
+          youLabel={t("exp.filterYou")}
         />
       </section>
-
-      {canDelete && (
-        <form action={deleteExpense} className="self-center">
-          <input type="hidden" name="groupId" value={id} />
-          <input type="hidden" name="expenseId" value={expenseId} />
-          <ConfirmSubmit
-            confirm={t("expense.deleteConfirm")}
-            className="rounded-xl border border-line bg-surface px-4 py-2.5 text-sm font-medium text-neg disabled:opacity-50"
-            pendingText={t("common.deleting")}
-          >
-            {t("common.delete")}
-          </ConfirmSubmit>
-        </form>
-      )}
-
-      {/* floating like the group page's + button: always in reach */}
-      {canEdit && (
-        <>
-          <div className="h-20 shrink-0" />
-          <div
-            aria-hidden
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-bg via-bg/85 to-transparent"
-          />
-          <Link
-            href={`/groups/${id}/expenses/${expenseId}/edit`}
-            className="snow-cap snow-cap-wide fixed bottom-6 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-full bg-primary px-8 py-3.5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg transition-transform hover:bg-primary-hover active:scale-95"
-          >
-            {t("common.edit")}
-          </Link>
-        </>
-      )}
     </main>
   );
 }
