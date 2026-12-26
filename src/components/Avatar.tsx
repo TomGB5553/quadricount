@@ -68,7 +68,7 @@ export function AvatarStack({
   return (
     <span className="flex items-center">
       {shown.map((p, i) => (
-        <span key={i} className={i > 0 ? "-ml-1.5" : ""}>
+        <span key={i} className={`flex ${i > 0 ? "-ml-1.5" : ""}`}>
           <Avatar name={p.name} size={size} ring={p.ring} />
         </span>
       ))}
@@ -84,42 +84,64 @@ export function AvatarStack({
   );
 }
 
-// "who paid" avatars, a divider, then "who it's split between" avatars.
-// `forText` replaces the participant avatars with words (used for big splits).
-// Labels are passed in so this stays usable from both server and client trees.
-export function PaidSplitAvatars({
-  payers,
-  participants,
-  paidLabel,
-  forLabel,
-  forText,
-  size = 20,
-}: {
-  payers: string[];
-  participants: string[];
-  paidLabel: string;
-  forLabel: string;
-  forText?: string;
-  size?: number;
-}) {
+// The payer, big, like the author of a comment. Several payers share the same
+// square: two small avatars on the diagonal, the second one "+N" beyond two.
+export function PayerAvatar({ payers, size = 36 }: { payers: string[]; size?: number }) {
+  if (payers.length <= 1) return <Avatar name={payers[0] ?? "?"} size={size} />;
+  const small = Math.round(size * 0.66);
   return (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
-      <span className="flex items-center gap-1">
-        <span className="uppercase tracking-wide">{paidLabel}</span>
-        <AvatarStack people={payers.map((n) => ({ name: n }))} size={size} />
+    <span className="relative block shrink-0" style={{ width: size, height: size }}>
+      <span className="absolute left-0 top-0 flex">
+        <Avatar name={payers[0]} size={small} />
       </span>
-      <span className="h-4 w-px bg-line" />
-      <span className="flex items-center gap-1">
-        <span className="uppercase tracking-wide">{forLabel}</span>
-        {forText ? (
-          <span className="font-semibold">{forText}</span>
+      <span className="absolute bottom-0 right-0 flex rounded-full ring-2 ring-surface">
+        {payers.length === 2 ? (
+          <Avatar name={payers[1]} size={small} />
         ) : (
-          <AvatarStack
-            people={participants.map((n) => ({ name: n }))}
-            size={size}
-          />
+          <span
+            className="inline-flex items-center justify-center rounded-full bg-surface-2 font-semibold text-muted"
+            style={{ width: small, height: small, fontSize: small * 0.42 }}
+          >
+            +{payers.length - 1}
+          </span>
         )}
       </span>
+    </span>
+  );
+}
+
+// Who an expense is for: avatars for a few people, a head count for more.
+export function SplitPeople({
+  people,
+  max,
+  size = 18,
+}: {
+  people: string[];
+  max: number;
+  size?: number;
+}) {
+  if (people.length <= max)
+    return <AvatarStack people={people.map((n) => ({ name: n }))} max={max} size={size} />;
+  return (
+    <span className="flex items-center gap-1 font-semibold tabular-nums">
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+        className="shrink-0"
+      >
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+      {people.length}
     </span>
   );
 }

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { formatMoney } from "@/lib/money";
 import { formatDate } from "@/lib/date";
-import { PaidSplitAvatars } from "@/components/Avatar";
+import { PayerAvatar, SplitPeople } from "@/components/Avatar";
 import { useT, useLocale } from "@/lib/i18n/client";
 import GroupTypePicker from "@/components/GroupTypePicker";
 import {
@@ -18,10 +18,10 @@ import {
 import { enableGroupCategories, stopRecurring } from "../actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 
-// up to this many people, a row shows their avatars; beyond, just words
+// up to this many people, a row shows their avatars; beyond, just a head count
 const MAX_SPLIT_AVATARS = 3;
 
-type Member = { id: string; display_name: string; status?: string };
+type Member = { id: string; display_name: string };
 type Recurring = {
   id: string;
   description: string;
@@ -100,24 +100,10 @@ export default function ExpensesPanel({
   const nameOf = (id: string) =>
     members.find((m) => m.id === id)?.display_name ?? t("common.somebody");
 
-  const paidBy = (e: Expense, id: string) =>
-    e.expense_payers
-      .filter((p) => p.member_id === id)
-      .reduce((s, p) => s + p.amount, 0);
   const shareOf = (e: Expense, id: string) =>
     e.expense_allocations
       .filter((a) => a.member_id === id)
       .reduce((s, a) => s + a.amount, 0);
-
-  // someone's net on an expense (what they paid minus their share); null if
-  // they're not involved. Used for the colored left edge.
-  const netOn = (e: Expense, id: string | null): number | null => {
-    if (!id) return null;
-    const paid = paidBy(e, id);
-    const share = shareOf(e, id);
-    if (paid === 0 && share === 0) return null;
-    return paid - share;
-  };
 
   const involves = (e: Expense, id: string) =>
     e.expense_payers.some((p) => p.member_id === id) ||
@@ -454,20 +440,9 @@ export default function ExpensesPanel({
                   const payerNames = e.expense_payers.map((p) =>
                     nameOf(p.member_id),
                   );
-                  const splitNames = e.expense_allocations.map((a) =>
-                    nameOf(a.member_id),
-                  );
-                  const splitIds = new Set(
-                    e.expense_allocations.map((a) => a.member_id),
-                  );
-                  const forText =
-                    splitIds.size <= MAX_SPLIT_AVATARS
-                      ? undefined
-                      : members.every(
-                            (m) => m.status === "inactive" || splitIds.has(m.id),
-                          )
-                        ? t("exp.forEveryone")
-                        : t("exp.forCount", { n: splitIds.size });
+                  const splitNames = [
+                    ...new Set(e.expense_allocations.map((a) => a.member_id)),
+                  ].map(nameOf);
                   const converted =
                     e.currency !== groupCurrency
                       ? formatMoney(
@@ -479,20 +454,18 @@ export default function ExpensesPanel({
                       : null;
                   // when a person is selected, show the list through their eyes
                   const lens = filter;
-                  const net = netOn(e, lens ?? myMemberId);
-                  const edge =
-                    net && net > 0
-                      ? "border-l-4 border-l-pos"
-                      : net && net < 0
-                        ? "border-l-4 border-l-neg"
-                        : "";
+                  const involvesMe =
+                    !!myMemberId && lens !== myMemberId && involves(e, myMemberId);
                   return (
                     <li key={e.id}>
                       <Link
                         href={`/groups/${groupId}/expenses/${e.id}`}
-                        className={`flex items-center justify-between gap-3 rounded-lg bg-surface px-3.5 py-2.5 shadow-sm ring-1 ring-line/60 hover:bg-surface-2 ${edge}`}
+                        className="flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 text-[15px] leading-snug shadow-sm ring-1 ring-line/60 hover:bg-surface-2"
                       >
-                        <div className="min-w-0">
+                        <span aria-hidden className="flex shrink-0">
+                          <PayerAvatar payers={payerNames} />
+                        </span>
+                        <div className="min-w-0 flex-1">
                           <div className="truncate font-semibold">
                             {catOn && (
                               <span aria-hidden className="mr-1.5">
@@ -510,14 +483,27 @@ export default function ExpensesPanel({
                               </span>
                             )}
                           </div>
-                          <div className="mt-1">
-                            <PaidSplitAvatars
-                              payers={payerNames}
-                              participants={splitNames}
-                              paidLabel={t("exp.paidBy")}
-                              forLabel={t("exp.for")}
-                              forText={forText}
-                            />
+                          <div className="mt-0.5 flex h-[18px] items-center gap-1.5 text-xs text-muted">
+                            <span className="sr-only">
+                              {`${t("exp.paidBy")} ${payerNames.join(", ")} ${t("exp.for")} ${
+                                splitNames.length > MAX_SPLIT_AVATARS
+                                  ? t("exp.forCount", { n: splitNames.length })
+                                  : splitNames.join(", ")
+                              }`}
+                            </span>
+                            <span aria-hidden className="truncate">
+                              {payerNames[0]}
+                              {payerNames.length > 1 && ` +${payerNames.length - 1}`}
+                            </span>
+                            <span aria-hidden>→</span>
+                            <span aria-hidden className="flex shrink-0">
+                              <SplitPeople people={splitNames} max={MAX_SPLIT_AVATARS} />
+                            </span>
+                            {involvesMe && (
+                              <span className="shrink-0 rounded-full bg-primary/10 px-1.5 text-[10px] font-bold leading-4 text-primary">
+                                {t("exp.filterYou")}
+                              </span>
+                            )}
                           </div>
                         </div>
                         <div className="shrink-0 text-right">

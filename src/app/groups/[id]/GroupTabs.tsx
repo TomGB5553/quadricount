@@ -192,14 +192,16 @@ export default function GroupTabs({
         ))}
         {trailing}
       </div>
+      {/* this box clips its content: panels keep a small padding (cancelled by
+          the negative margins) so card outlines and shadows are not cut off */}
       <div
         ref={viewport}
-        className="relative min-h-[50vh] overflow-hidden"
+        className="relative -mx-2 -my-1 min-h-[50vh] overflow-hidden"
         style={{ touchAction: "pan-y" }}
       >
         <div
           ref={track}
-          className="relative flex items-start gap-6"
+          className="relative flex items-start gap-2"
           style={{ left: pos(initialTab) }}
         >
           {panels.map((panel, i) => (
@@ -210,7 +212,7 @@ export default function GroupTabs({
               }}
               aria-hidden={i !== active}
               inert={i !== active}
-              className="flex w-full shrink-0 flex-col"
+              className="flex w-full shrink-0 flex-col px-2 py-1"
             >
               {panel}
               {i === 0 && hint && (
@@ -233,10 +235,10 @@ export default function GroupTabs({
   );
 }
 
-// Track offset for tab i (panels are 100% wide with a 1.5rem gap), plus an
+// Track offset for tab i (panels are 100% wide with a 0.5rem gap), plus an
 // optional live drag offset in px.
 function pos(i: number, dx = 0) {
-  return `calc(${-i} * (100% + 1.5rem) + ${dx}px)`;
+  return `calc(${-i} * (100% + 0.5rem) + ${dx}px)`;
 }
 
 // Mini animated mock-up: a little screen sliding from an expenses list to a
@@ -281,7 +283,7 @@ function SwipeCue({
               {[70, 55, 80].map((w, i) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between rounded-md border-l-2 border-primary bg-surface px-1.5 py-1"
+                  className="flex items-center justify-between rounded-md bg-surface px-1.5 py-1"
                 >
                   <span className="h-1.5 rounded bg-line" style={{ width: `${w}%` }} />
                   <span className="h-1.5 w-4 rounded bg-muted/50" />
