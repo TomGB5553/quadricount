@@ -3,6 +3,7 @@ import { Nunito } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import Snowfall from "@/components/Snowfall";
+import DeletedNotice from "@/components/DeletedNotice";
 import WhatsNew from "@/components/WhatsNew";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLocale } from "@/lib/i18n/server";
@@ -42,6 +43,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             <div className="flex flex-1 flex-col">{children}</div>
           </FirstPoseProvider>
           <WhatsNew />
+          {/* on top of it: this one needs an answer */}
+          <DeletedNotice />
         </I18nProvider>
       </body>
     </html>

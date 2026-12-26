@@ -55,20 +55,19 @@ export default async function ExpenseDetailPage({
       .single(),
     supabase
       .from("group_members")
-      .select("id, display_name, user_id, role")
+      .select("id, display_name, user_id, status")
       .eq("group_id", id),
   ]);
 
   const nameOf = (memberId: string) =>
     members?.find((m) => m.id === memberId)?.display_name ?? t("common.somebody");
-  // Any member of the group can edit an expense (the ledger is shared);
-  // deleting stays with whoever added it, or the group owner.
-  const isMember = !!members?.some((m) => m.user_id === user.id);
-  const isOwner = !!members?.some(
-    (m) => m.user_id === user.id && m.role === "owner",
-  );
-  const canEdit = isMember;
-  const canDelete = expense.created_by === user.id || isOwner;
+  // Any member can edit or delete an expense (the ledger is shared). Whoever
+  // added it is told about a deletion and can put it back.
+  const canEdit = !!members?.some((m) => m.user_id === user.id && m.status === "active");
+  const adder =
+    expense.created_by === user.id
+      ? undefined
+      : members?.find((m) => m.user_id === expense.created_by && m.status === "active");
 
   const cur = expense.currency;
   const gc = group?.default_currency ?? cur;
@@ -138,9 +137,8 @@ export default async function ExpenseDetailPage({
       />
 
       {/* right under the summary, so both are visible without scrolling */}
-      {(canEdit || canDelete) && (
+      {canEdit && (
         <div className="grid auto-cols-fr grid-flow-col gap-3">
-          {canEdit && (
             <Link
               href={`/groups/${id}/expenses/${expenseId}/edit`}
               data-tap
@@ -149,13 +147,15 @@ export default async function ExpenseDetailPage({
               <Icon d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
               {t("common.edit")}
             </Link>
-          )}
-          {canDelete && (
             <form action={deleteExpense}>
               <input type="hidden" name="groupId" value={id} />
               <input type="hidden" name="expenseId" value={expenseId} />
               <ConfirmSubmit
-                confirm={t("expense.deleteConfirm")}
+                confirm={
+                  adder
+                    ? t("expense.deleteConfirmOther", { name: adder.display_name })
+                    : t("expense.deleteConfirm")
+                }
                 className={`${action} border border-line bg-surface text-neg hover:bg-neg-bg disabled:opacity-50`}
                 pendingText={t("common.deleting")}
               >
@@ -163,7 +163,6 @@ export default async function ExpenseDetailPage({
                 {t("common.delete")}
               </ConfirmSubmit>
             </form>
-          )}
         </div>
       )}
 

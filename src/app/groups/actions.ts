@@ -320,10 +320,48 @@ export async function deleteExpense(formData: FormData) {
   if (!groupId || !expenseId) throw new Error((await getT())("err.invalidRequest"));
 
   const supabase = await createClient();
-  const { error } = await supabase.from("expenses").delete().eq("id", expenseId);
-  if (error) throw new Error(error.message);
+  // Hidden rather than erased: whoever added it is told and can put it back.
+  const { error } = await supabase.rpc("delete_expense", { p_expense_id: expenseId });
+  // "not found" = someone else just deleted it: nothing left to do
+  if (error && !/expense not found/.test(error.message)) throw new Error(error.message);
 
   redirect(`/groups/${groupId}`);
+}
+
+// Put back an expense I added that someone else deleted.
+export async function restoreExpense(
+  expenseId: string,
+  groupId: string,
+): Promise<{ error: string }> {
+  await requireUser();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_expense", { p_expense_id: expenseId });
+  if (error) {
+    const t = await getT();
+    return {
+      error: t(/archived/.test(error.message) ? "deleted.errArchived" : "deleted.errRestore"),
+    };
+  }
+
+  // the rate was reset if the group changed currency in the meantime
+  const { data: e } = await supabase
+    .from("expenses")
+    .select("currency, spent_at, fx_rate_to_group_currency")
+    .eq("id", expenseId)
+    .maybeSingle();
+  if (e && Number(e.fx_rate_to_group_currency) === 1) {
+    await lockFxRate(supabase, "expenses", expenseId, groupId, e.currency, e.spent_at);
+  }
+
+  revalidatePath("/", "layout");
+  return { error: "" };
+}
+
+// "OK" on the deleted-expenses popup: don't mention these again.
+export async function ackDeletedExpenses(ids: string[]) {
+  await requireUser();
+  const supabase = await createClient();
+  await supabase.rpc("ack_deleted_expenses", { p_ids: ids });
 }
 
 // For a foreign-currency expense/settlement, look up the conversion rate to the
