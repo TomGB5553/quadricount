@@ -1,5 +1,10 @@
+"use client";
+
+import { useMemberPhotos } from "@/components/MemberPhotos";
+
 // A small colored circle with the person's initials. Deterministic color per
-// name so the same person looks the same everywhere.
+// name so the same person looks the same everywhere. In a group with photos
+// (see MemberPhotos), the person's face instead.
 const COLORS = [
   "#E0674A",
   "#2E9A6B",
@@ -29,12 +34,16 @@ export default function Avatar({
   size = 28,
   ring = false,
   title,
+  photo = true,
 }: {
   name: string;
   size?: number;
   ring?: boolean;
   title?: string;
+  photo?: boolean; // false for people who aren't in the group (same name, maybe)
 }) {
+  const { faceByName } = useMemberPhotos();
+  const face = photo ? faceByName[name] : undefined;
   return (
     <span
       title={title ?? name}
@@ -50,7 +59,12 @@ export default function Avatar({
         fontSize: size * 0.4,
       }}
     >
-      {initials(name)}
+      {face ? (
+        // eslint-disable-next-line @next/next/no-img-element -- private, already small
+        <img src={face} alt="" className="size-full rounded-full object-cover" />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 }

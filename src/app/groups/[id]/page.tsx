@@ -3,6 +3,8 @@ import KeyboardLink from "@/components/KeyboardLink";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getPhotoIds } from "@/lib/member-photos";
+import MemberPhotos from "@/components/MemberPhotos";
 import { formatMoney, formatMoneyShort } from "@/lib/money";
 import { getT } from "@/lib/i18n/server";
 import { computeGroupBalances, settleUp } from "@/lib/balances";
@@ -43,7 +45,7 @@ export default async function GroupPage({
   // create any rent/subscription that has come due since the last visit
   await runDueRecurring(id);
 
-  const [{ data: group }, { data: members }, { data: expenses }, { data: settlements }, { data: recurring }] =
+  const [{ data: group }, { data: members }, { data: expenses }, { data: settlements }, { data: recurring }, photoIds] =
     await Promise.all([
       supabase
         .from("groups")
@@ -77,6 +79,7 @@ export default async function GroupPage({
         .eq("group_id", id)
         .is("stopped_at", null)
         .order("next_date", { ascending: true }),
+      getPhotoIds(supabase, id),
     ]);
 
   if (!group) notFound();
@@ -511,145 +514,147 @@ export default async function GroupPage({
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 p-5 pb-28">
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <h1 className="min-w-0 flex-1 truncate text-2xl font-extrabold tracking-tight">
-            {group.name}
-          </h1>
-          {group.archived_at && (
-            <span
-              title={t("archive.banner")}
-              className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted ring-1 ring-line/60"
-            >
-              🗄️ {t("group.archivedPill")}
-            </span>
-          )}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-              {t("group.myBalance")}
-            </span>
-            <span
-              className={`text-2xl font-extrabold tabular-nums ${
-                myNet && myNet > 0
-                  ? "text-pos"
-                  : myNet && myNet < 0
-                    ? "text-neg"
-                    : "text-ink"
-              }`}
-            >
-              {myNet && myNet > 0 ? "+" : ""}
-              <Money amount={myNet ?? 0} currency={gc} />
-            </span>
-          </div>
-          <div className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3">
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted">
-              {t("group.myShare")}
-            </span>
-            <span className="flex flex-wrap items-baseline gap-x-1 tabular-nums">
-              <span className="text-2xl font-extrabold">
-                <Money amount={Math.round(myShare)} currency={gc} />
-              </span>
-              <span className="text-sm font-semibold text-muted">
-                / {formatMoneyShort(totalSpent, gc)}
-              </span>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {paid === "1" && (
-        <p role="status" className="rounded-xl bg-pos-bg px-3.5 py-2.5 text-sm font-medium text-pos">
-          {t("group.paymentSaved")}
-        </p>
-      )}
-
-      <GroupTabs
-        initialTab={initialTab}
-        showSwipeCue={(expenses?.length ?? 0) < 4}
-        labels={[
-          t("group.tabExpenses"),
-          t("group.tabBalances"),
-          t("group.tabMembers"),
-        ]}
-        panels={[
-          <div key="expenses" className="flex flex-col gap-3">
-            {isEmptyGroup && !group.parent_group_id && (
-              <Link
-                href={`/groups/${group.id}/opening-balances`}
-                className="flex flex-col gap-0.5 rounded-xl border border-dashed border-line bg-surface-2 px-3.5 py-3 text-sm hover:bg-surface"
+    <MemberPhotos groupId={id} members={members ?? []} photoIds={photoIds}>
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 p-5 pb-28">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <h1 className="min-w-0 flex-1 truncate text-2xl font-extrabold tracking-tight">
+              {group.name}
+            </h1>
+            {group.archived_at && (
+              <span
+                title={t("archive.banner")}
+                className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted ring-1 ring-line/60"
               >
-                <span className="font-semibold">{t("opening.cardTitle")}</span>
-                <span className="text-muted">{t("opening.cardBody")}</span>
-                <span className="font-semibold text-primary">
-                  {t("opening.cardLink")}
-                </span>
-              </Link>
+                🗄️ {t("group.archivedPill")}
+              </span>
             )}
-            <ExpensesPanel
-              recurring={recurring ?? []}
-              groupId={group.id}
-              groupCurrency={gc}
-              members={(members ?? []).map((m) => ({
-                id: m.id,
-                display_name: m.display_name,
-              }))}
-              expenses={expenses ?? []}
-              myMemberId={myMemberId}
-              categories={group.categories}
-              groupType={group.group_type}
-            />
-          </div>,
-          balancesPanel,
-          membersPanel,
-        ]}
-        trailing={
-          isOwner && (
-            <Link
-              href={`/groups/${group.id}/edit`}
-              aria-label={t("group.settings")}
-              title={t("group.settings")}
-              className="flex items-center rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-surface hover:text-ink"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                {t("group.myBalance")}
+              </span>
+              <span
+                className={`text-2xl font-extrabold tabular-nums ${
+                  myNet && myNet > 0
+                    ? "text-pos"
+                    : myNet && myNet < 0
+                      ? "text-neg"
+                      : "text-ink"
+                }`}
               >
-                <circle cx="12" cy="12" r="3" />
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-              </svg>
-            </Link>
-          )
-        }
-        firstTabAction={
-          !group.archived_at && (
-          <>
-            {/* fade the list out under the floating button so it sits on top */}
-            <div
-              aria-hidden
-              className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-bg via-bg/85 to-transparent"
-            />
-            <KeyboardLink
-              href={`/groups/${group.id}/expenses/new`}
-              aria-label={t("group.fabAdd")}
-              className="snow-cap snow-cap-wide fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary py-3.5 pl-4 pr-5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg transition-transform hover:bg-primary-hover active:scale-95"
-            >
-              <span className="text-2xl font-light leading-none">+</span>
-              {t("group.fabAddShort")}
-            </KeyboardLink>
-          </>
-          )
-        }
-      />
-    </main>
+                {myNet && myNet > 0 ? "+" : ""}
+                <Money amount={myNet ?? 0} currency={gc} />
+              </span>
+            </div>
+            <div className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface px-4 py-3">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                {t("group.myShare")}
+              </span>
+              <span className="flex flex-wrap items-baseline gap-x-1 tabular-nums">
+                <span className="text-2xl font-extrabold">
+                  <Money amount={Math.round(myShare)} currency={gc} />
+                </span>
+                <span className="text-sm font-semibold text-muted">
+                  / {formatMoneyShort(totalSpent, gc)}
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {paid === "1" && (
+          <p role="status" className="rounded-xl bg-pos-bg px-3.5 py-2.5 text-sm font-medium text-pos">
+            {t("group.paymentSaved")}
+          </p>
+        )}
+
+        <GroupTabs
+          initialTab={initialTab}
+          showSwipeCue={(expenses?.length ?? 0) < 4}
+          labels={[
+            t("group.tabExpenses"),
+            t("group.tabBalances"),
+            t("group.tabMembers"),
+          ]}
+          panels={[
+            <div key="expenses" className="flex flex-col gap-3">
+              {isEmptyGroup && !group.parent_group_id && (
+                <Link
+                  href={`/groups/${group.id}/opening-balances`}
+                  className="flex flex-col gap-0.5 rounded-xl border border-dashed border-line bg-surface-2 px-3.5 py-3 text-sm hover:bg-surface"
+                >
+                  <span className="font-semibold">{t("opening.cardTitle")}</span>
+                  <span className="text-muted">{t("opening.cardBody")}</span>
+                  <span className="font-semibold text-primary">
+                    {t("opening.cardLink")}
+                  </span>
+                </Link>
+              )}
+              <ExpensesPanel
+                recurring={recurring ?? []}
+                groupId={group.id}
+                groupCurrency={gc}
+                members={(members ?? []).map((m) => ({
+                  id: m.id,
+                  display_name: m.display_name,
+                }))}
+                expenses={expenses ?? []}
+                myMemberId={myMemberId}
+                categories={group.categories}
+                groupType={group.group_type}
+              />
+            </div>,
+            balancesPanel,
+            membersPanel,
+          ]}
+          trailing={
+            isOwner && (
+              <Link
+                href={`/groups/${group.id}/edit`}
+                aria-label={t("group.settings")}
+                title={t("group.settings")}
+                className="flex items-center rounded-lg px-2.5 py-1.5 text-muted transition-colors hover:bg-surface hover:text-ink"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+              </Link>
+            )
+          }
+          firstTabAction={
+            !group.archived_at && (
+            <>
+              {/* fade the list out under the floating button so it sits on top */}
+              <div
+                aria-hidden
+                className="pointer-events-none fixed inset-x-0 bottom-0 z-10 h-32 bg-gradient-to-t from-bg via-bg/85 to-transparent"
+              />
+              <KeyboardLink
+                href={`/groups/${group.id}/expenses/new`}
+                aria-label={t("group.fabAdd")}
+                className="snow-cap snow-cap-wide fixed bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary py-3.5 pl-4 pr-5 text-base font-bold text-primary-ink shadow-xl shadow-primary/40 ring-4 ring-bg transition-transform hover:bg-primary-hover active:scale-95"
+              >
+                <span className="text-2xl font-light leading-none">+</span>
+                {t("group.fabAddShort")}
+              </KeyboardLink>
+            </>
+            )
+          }
+        />
+      </main>
+    </MemberPhotos>
   );
 }

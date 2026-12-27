@@ -106,7 +106,7 @@ export default function ContactPicker({
               title={c.username ? `@${c.username}` : undefined}
               className="flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-sm hover:bg-surface-2 disabled:opacity-50"
             >
-              <Avatar name={c.display_name} />
+              <Avatar name={c.display_name} photo={false} />
               {c.display_name}
               <span className="text-muted">+</span>
             </button>

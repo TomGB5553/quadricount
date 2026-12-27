@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { formatMoney } from "@/lib/money";
 import { CURRENCIES } from "@/lib/currencies";
 import SubmitButton from "@/components/SubmitButton";
@@ -360,10 +360,20 @@ export default function NewExpenseForm({
       prev.map((p) => (p.key === key ? { ...p, ...patch } : p)),
     );
   }
+  const [swipingPart, setSwipingPart] = useState<string | null>(null);
+  const switchedAt = useRef(0);
+
   // Values belong to one method: 25 (%) must not become 25 €. They survive a
   // detour through "equal".
-  function setPartMethod(p: Part, method: Method) {
-    if (method === p.method) return;
+  function setPartMethod(p: Part, method: Method, now: number) {
+    if (method === p.method) {
+      // Easter egg: "Equal" tapped while already on it opens the swipe mode.
+      // Not right after switching to it, that's just a double tap.
+      if (method === "equal" && members.length > 1 && now - switchedAt.current > 700)
+        setSwipingPart(p.key);
+      return;
+    }
+    switchedAt.current = now;
     const valuesFor = p.method === "equal" ? p.valuesFor : p.method;
     if (method === "equal" || method === valuesFor) {
       patchPart(p.key, { method, valuesFor });
@@ -872,7 +882,7 @@ export default function NewExpenseForm({
                   <button
                     key={m}
                     type="button"
-                    onClick={() => setPartMethod(p, m)}
+                    onClick={(e) => setPartMethod(p, m, e.timeStamp)}
                     className={`flex-1 rounded-md px-1 py-1.5 text-xs font-medium ${
                       p.method === m
                         ? "bg-primary text-primary-ink"
@@ -926,6 +936,8 @@ export default function NewExpenseForm({
                     alcoholNote(members.filter((m) => p.included[m.id]).map((m) => m.id))
                   }
                   each={equalEach(p, coverage)}
+                  swiping={swipingPart === p.key}
+                  onSwipeEnd={() => setSwipingPart(null)}
                 />
               ) : p.method === "shares" ? (
                 <SharesPicker

@@ -12,6 +12,7 @@ import {
   TickRow,
   type Member,
 } from "./SplitList";
+import SwipeDeck from "./SwipeDeck";
 
 // One person as a big rounded button, coloured when they're in (receipt items).
 // 44px+ tall, and touch-action: manipulation stops two quick taps being read as
@@ -61,6 +62,8 @@ export default function PeoplePicker({
   noAlcoholIds,
   note,
   each,
+  swiping,
+  onSwipeEnd,
 }: {
   members: Member[];
   included: Record<string, boolean>;
@@ -68,6 +71,8 @@ export default function PeoplePicker({
   noAlcoholIds: string[]; // people to badge (empty when it isn't alcohol)
   note?: ReactNode;
   each: string | null; // formatted amount per person, once there is one
+  swiping: boolean; // easter egg: choose people by swiping cards
+  onSwipeEnd: () => void;
 }) {
   const t = useT();
   const count = members.filter((m) => included[m.id]).length;
@@ -92,6 +97,17 @@ export default function PeoplePicker({
           label={t("expForm.peopleCount", { n: count, total: members.length })}
         />
       </SplitHeader>
+      {swiping && (
+        <SwipeDeck
+          members={byName(members)}
+          noAlcoholIds={noAlcoholIds}
+          onClose={onSwipeEnd}
+          onDone={(next) => {
+            onChange(next);
+            onSwipeEnd();
+          }}
+        />
+      )}
 
       {note}
 

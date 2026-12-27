@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
+import { getPhotoIds } from "@/lib/member-photos";
+import MemberPhotos from "@/components/MemberPhotos";
 import { formatMoney } from "@/lib/money";
 import { formatDate } from "@/lib/date";
 import { EXPENSE_SELECT, type FullExpense } from "@/lib/expense";
@@ -47,7 +49,7 @@ export default async function ExpenseDetailPage({
     .maybeSingle<FullExpense>();
   if (!expense || expense.group_id !== id) notFound();
 
-  const [{ data: group }, { data: members }] = await Promise.all([
+  const [{ data: group }, { data: members }, photoIds] = await Promise.all([
     supabase
       .from("groups")
       .select("default_currency")
@@ -57,6 +59,7 @@ export default async function ExpenseDetailPage({
       .from("group_members")
       .select("id, display_name, user_id, status")
       .eq("group_id", id),
+    getPhotoIds(supabase, id),
   ]);
 
   const nameOf = (memberId: string) =>
@@ -119,102 +122,104 @@ export default async function ExpenseDetailPage({
       .map((x) => ({ id: x.member_id, name: x.name, amount: formatMoney(x.amount, cur) }));
 
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 p-5">
-      <ExpenseHeader
-        groupId={id}
-        description={expense.description}
-        date={formatDate(expense.spent_at, locale)}
-        balance={myPaid - myShare}
-        share={myShare}
-        total={expense.total_amount}
-        currency={cur}
-        converted={converted}
-        labels={{
-          back: t("welcome.back"),
-          balance: t("group.myBalance"),
-          share: t("expDetail.myShare"),
-        }}
-      />
-
-      {/* right under the summary, so both are visible without scrolling */}
-      {canEdit && (
-        <div className="grid auto-cols-fr grid-flow-col gap-3">
-            <Link
-              href={`/groups/${id}/expenses/${expenseId}/edit`}
-              data-tap
-              className={`${action} bg-primary text-primary-ink hover:bg-primary-hover`}
-            >
-              <Icon d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              {t("common.edit")}
-            </Link>
-            <form action={deleteExpense}>
-              <input type="hidden" name="groupId" value={id} />
-              <input type="hidden" name="expenseId" value={expenseId} />
-              <ConfirmSubmit
-                confirm={
-                  adder
-                    ? t("expense.deleteConfirmOther", { name: adder.display_name })
-                    : t("expense.deleteConfirm")
-                }
-                className={`${action} border border-line bg-surface text-neg hover:bg-neg-bg disabled:opacity-50`}
-                pendingText={t("common.deleting")}
-              >
-                <Icon d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6" />
-                {t("common.delete")}
-              </ConfirmSubmit>
-            </form>
-        </div>
-      )}
-
-      <section className="flex flex-col gap-1.5">
-        <h2 className="text-sm font-semibold text-muted">
-          {t("expDetail.paidBy")}
-        </h2>
-        <MemberTiles people={tiles(expense.expense_payers)} myId={myMemberId} youLabel={t("exp.filterYou")} />
-      </section>
-
-      <section className="flex flex-col gap-1.5">
-        <h2 className="text-sm font-semibold text-muted">
-          {t("expDetail.split")}
-        </h2>
-
-        {/* several parts: how each one was split */}
-        {components.length > 1 &&
-          components.map((c, idx) => (
-            <div
-              key={c.id}
-              className="flex flex-col gap-1 rounded-xl border border-line bg-surface-2 p-3 text-sm"
-            >
-              <div className="text-xs text-muted">
-                {`${t("expForm.part", { n: idx + 1 })} · `}
-                {methodLabel[c.method] ?? c.method}
-                {c.basis === "fixed_amount" &&
-                  t("expDetail.covers", {
-                    amount: formatMoney(c.amount ?? 0, cur),
-                  })}
-              </div>
-              <ul className="flex flex-col gap-0.5">
-                {c.expense_split_entries.map((en) => (
-                  <li key={en.member_id} className="flex justify-between">
-                    <span>{nameOf(en.member_id)}</span>
-                    <span className="text-muted">
-                      {entryText(c.method, en)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-
-        <MemberTiles
-          people={tiles(expense.expense_allocations).map((p) => ({
-            ...p,
-            detail: detailOf(p.id),
-          }))}
-          myId={myMemberId}
-          youLabel={t("exp.filterYou")}
+    <MemberPhotos groupId={id} members={members ?? []} photoIds={photoIds}>
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-5 p-5">
+        <ExpenseHeader
+          groupId={id}
+          description={expense.description}
+          date={formatDate(expense.spent_at, locale)}
+          balance={myPaid - myShare}
+          share={myShare}
+          total={expense.total_amount}
+          currency={cur}
+          converted={converted}
+          labels={{
+            back: t("welcome.back"),
+            balance: t("group.myBalance"),
+            share: t("expDetail.myShare"),
+          }}
         />
-      </section>
-    </main>
+
+        {/* right under the summary, so both are visible without scrolling */}
+        {canEdit && (
+          <div className="grid auto-cols-fr grid-flow-col gap-3">
+              <Link
+                href={`/groups/${id}/expenses/${expenseId}/edit`}
+                data-tap
+                className={`${action} bg-primary text-primary-ink hover:bg-primary-hover`}
+              >
+                <Icon d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                {t("common.edit")}
+              </Link>
+              <form action={deleteExpense}>
+                <input type="hidden" name="groupId" value={id} />
+                <input type="hidden" name="expenseId" value={expenseId} />
+                <ConfirmSubmit
+                  confirm={
+                    adder
+                      ? t("expense.deleteConfirmOther", { name: adder.display_name })
+                      : t("expense.deleteConfirm")
+                  }
+                  className={`${action} border border-line bg-surface text-neg hover:bg-neg-bg disabled:opacity-50`}
+                  pendingText={t("common.deleting")}
+                >
+                  <Icon d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6" />
+                  {t("common.delete")}
+                </ConfirmSubmit>
+              </form>
+          </div>
+        )}
+
+        <section className="flex flex-col gap-1.5">
+          <h2 className="text-sm font-semibold text-muted">
+            {t("expDetail.paidBy")}
+          </h2>
+          <MemberTiles people={tiles(expense.expense_payers)} myId={myMemberId} youLabel={t("exp.filterYou")} />
+        </section>
+
+        <section className="flex flex-col gap-1.5">
+          <h2 className="text-sm font-semibold text-muted">
+            {t("expDetail.split")}
+          </h2>
+
+          {/* several parts: how each one was split */}
+          {components.length > 1 &&
+            components.map((c, idx) => (
+              <div
+                key={c.id}
+                className="flex flex-col gap-1 rounded-xl border border-line bg-surface-2 p-3 text-sm"
+              >
+                <div className="text-xs text-muted">
+                  {`${t("expForm.part", { n: idx + 1 })} · `}
+                  {methodLabel[c.method] ?? c.method}
+                  {c.basis === "fixed_amount" &&
+                    t("expDetail.covers", {
+                      amount: formatMoney(c.amount ?? 0, cur),
+                    })}
+                </div>
+                <ul className="flex flex-col gap-0.5">
+                  {c.expense_split_entries.map((en) => (
+                    <li key={en.member_id} className="flex justify-between">
+                      <span>{nameOf(en.member_id)}</span>
+                      <span className="text-muted">
+                        {entryText(c.method, en)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+
+          <MemberTiles
+            people={tiles(expense.expense_allocations).map((p) => ({
+              ...p,
+              detail: detailOf(p.id),
+            }))}
+            myId={myMemberId}
+            youLabel={t("exp.filterYou")}
+          />
+        </section>
+      </main>
+    </MemberPhotos>
   );
 }
