@@ -9,6 +9,7 @@ import NoAlcoholIcon from "@/components/NoAlcoholIcon";
 import FreshInput from "@/components/FreshInput";
 import AmountAssigner from "./AmountAssigner";
 import PeoplePicker, { PersonPill } from "./PeoplePicker";
+import SharesPicker from "./SharesPicker";
 import ReceiptScanButton from "./ReceiptScanButton";
 import {
   reconcile,
@@ -368,7 +369,12 @@ export default function NewExpenseForm({
       patchPart(p.key, { method, valuesFor });
       return;
     }
-    patchPart(p.key, { method, values: {} });
+    // Shares start at 1 for everyone who was in; the rest is a tap on − or +
+    const values: Record<string, string> =
+      method === "shares"
+        ? Object.fromEntries(members.map((m) => [m.id, p.included[m.id] ? "1" : ""]))
+        : {};
+    patchPart(p.key, { method, values });
   }
 
   function addPart() {
@@ -921,19 +927,21 @@ export default function NewExpenseForm({
                   }
                   each={equalEach(p, coverage)}
                 />
+              ) : p.method === "shares" ? (
+                <SharesPicker
+                  members={members}
+                  values={p.values}
+                  onChange={(values) => patchPart(p.key, { values })}
+                  total={coverage}
+                  currency={currencyCode}
+                />
               ) : (
                 <AmountAssigner
                   key={p.method}
                   members={members}
                   values={p.values}
                   onChange={(values) => patchPart(p.key, { values })}
-                  unit={
-                    p.method === "exact"
-                      ? "money"
-                      : p.method === "percentage"
-                        ? "percent"
-                        : "shares"
-                  }
+                  unit={p.method === "exact" ? "money" : "percent"}
                   total={coverage}
                   currency={currencyCode}
                 />
